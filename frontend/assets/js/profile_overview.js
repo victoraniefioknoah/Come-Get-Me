@@ -17,6 +17,7 @@
   const homePhoto = section.querySelector('[data-profile-home-photo]');
   const homeName = section.querySelector('[data-profile-home-name]');
   const homeVerification = section.querySelector('[data-profile-home-verification]');
+  const homePreview = section.querySelector('[data-profile-home-preview]');
   const photoManager = document.querySelector('[data-profile-photo-manager]');
   const photoManagerClose = photoManager && photoManager.querySelector('[data-photo-manager-close]');
   const photoManagerSavedHeading = photoManager && photoManager.querySelector('[data-photo-manager-saved-heading]');
@@ -1336,6 +1337,7 @@
 
   addPhotoLink.addEventListener('click', openPhotoManager);
   if (addPhotosShortcut) addPhotosShortcut.addEventListener('click', openPhotoManager);
+  if (homePreview) homePreview.addEventListener('click', () => activateTab('preview'));
   editContent.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-photo-manager-open]');
     if (!trigger) return;

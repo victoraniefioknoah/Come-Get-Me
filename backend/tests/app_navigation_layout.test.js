@@ -66,6 +66,7 @@ async function runProfileOverview(profile, user = { name: 'Jordan' }, profileSta
   const publicStatus = new ProfileOverviewElement();
   const addPhotoLink = new ProfileOverviewElement();
   addPhotoLink.hidden = true;
+  const homePreview = new ProfileOverviewElement();
   const logoutButton = new ProfileOverviewElement();
   const profileTabs = new ProfileOverviewElement();
   const profileTitle = new ProfileOverviewElement();
@@ -85,6 +86,7 @@ async function runProfileOverview(profile, user = { name: 'Jordan' }, profileSta
     '[data-profile-status]': status,
     '[data-public-profile-status]': publicStatus,
     '[data-profile-add-photo]': addPhotoLink,
+    '[data-profile-home-preview]': homePreview,
     '[data-profile-logout]': logoutButton,
   })[selector];
   section.querySelectorAll = () => tabs;
@@ -157,6 +159,7 @@ async function runProfileOverview(profile, user = { name: 'Jordan' }, profileSta
     addPhotoLink,
     editContent,
     editPanel,
+    homePreview,
     location,
     photoViewerCalls,
     previewPanel,
@@ -398,7 +401,7 @@ test('profile tabs render saved public details while keeping private answers and
   assert.match(editProfilePage, /Income <span class="label-hint">Optional · visible to Premium members<\/span>/);
   assert.match(exploreScript, /income\.hidden = !profile\.incomeBracket/);
   assert.match(interestScript, /income\.hidden = !person\.incomeBracket/);
-  assert.match(appPage, /assets\/css\/sections\.css\?v=30/);
+  assert.match(appPage, /assets\/css\/sections\.css\?v=32/);
   assert.match(navigationScript, /publicProfileView \? 'Profile' : 'My Profile'/);
   assert.match(navigationScript, /url\.searchParams\.delete\('profileTab'\)/);
   assert.match(navigationScript, /appHeaderActions\.hidden = profileView/);
@@ -570,6 +573,16 @@ test('profile preview selection survives refresh and edit selection clears it', 
   assert.equal(result.previewPanel.hidden, true);
   assert.equal(result.editPanel.hidden, false);
   assert.equal(result.location.search, '?view=profile');
+});
+
+test('desktop profile-home shortcut opens the member preview', async () => {
+  const result = await runProfileOverview({ bio: 'A little about me.' });
+
+  result.homePreview.listeners.click();
+
+  assert.equal(result.editPanel.hidden, true);
+  assert.equal(result.previewPanel.hidden, false);
+  assert.equal(new URL(result.location.href).searchParams.get('profileTab'), 'preview');
 });
 
 test('opening another member shows the complete profile presentation without edit controls', async () => {
@@ -795,7 +808,7 @@ test('the app header keeps the Boost icon visible and unavailable across section
   assert.match(sectionStyles, /\.app-header\[data-active-section="meet_me"\]\[data-active-view="section"\] \.app-brand \{ display: flex; \}/);
 });
 
-test('mobile My Profile matches the account-home layout and keeps account destinations available', async () => {
+test('My Profile uses the matching warm account-home layout across screen sizes', async () => {
   const projectRoot = path.join(__dirname, '..', '..');
   const [appPage, sectionStyles, profileScript] = await Promise.all([
     readFile(path.join(projectRoot, 'frontend', 'pages', 'app.html'), 'utf8'),
@@ -807,6 +820,7 @@ test('mobile My Profile matches the account-home layout and keeps account destin
   assert.match(profileSection, /data-profile-home-photo/);
   assert.match(profileSection, /data-profile-home-name/);
   assert.match(profileSection, /data-profile-home-verification/);
+  assert.match(profileSection, /data-profile-home-preview/);
   assert.match(profileSection, /href="\/pages\/edit_profile\.html"/);
   assert.match(profileSection, /data-profile-home-add-photos/);
   assert.match(profileSection, /profile-home-benefits/);
@@ -815,6 +829,10 @@ test('mobile My Profile matches the account-home layout and keeps account destin
     assert.ok(profileSection.includes(destination));
   }
   assert.match(sectionStyles, /body\[data-active-view="profile"\] \.section-link\[data-section="feed"\] \{ display: none; \}/);
+  assert.match(sectionStyles, /\.profile-mobile-identity \{[\s\S]*?background: #ffdbd0;/);
+  assert.match(sectionStyles, /\.profile-overview:not\(\.is-profile-preview-active\) \.profile-view-tabs/);
+  assert.match(sectionStyles, /body\[data-active-view="profile"\] \.app-header \{ background: #ffdbd0; \}/);
+  assert.match(sectionStyles, /\.app-header-actions\[hidden\],\.app-settings-button\[hidden\] \{ display: none; \}/);
   assert.match(profileScript, /homeName\.textContent = user && user\.name \? user\.name : 'My Profile'/);
   assert.match(profileScript, /homeVerification\.hidden = !currentProfile\.faceVerifiedAt/);
 });
