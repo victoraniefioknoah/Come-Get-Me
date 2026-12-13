@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Member reports — Come & Get Me</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/resource-pages.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <nav class="admin-inbox-nav" aria-label="Admin tools">
+      <a class="text-link" href="/admin/index.html">Dashboard</a>
+      <a class="text-link" href="/admin/reports.html">Safety reports</a>
+      <a class="text-link" href="/admin/identity-reviews.html">Identity reviews</a>
+      <a class="text-link" href="/admin/contact-inbox.html">Contact inbox</a>
+      <a class="text-link" href="/">Back to website</a>
+    </nav>
+  </header>
+  <main class="admin-inbox-main">
+    <div class="admin-inbox-header">
+      <div>
+        <span class="eyebrow">Restricted trust &amp; safety queue</span>
+        <h1>Member reports</h1>
+        <p>Review reports and take action. A message report opens only the conversation linked to that case; every private-message and attachment access is recorded.</p>
+      </div>
+    </div>
+    <nav class="admin-inbox-filters" aria-label="Filter reports">
+      <button type="button" data-report-filter="pending" aria-pressed="true">Pending</button>
+      <button type="button" data-report-filter="reviewed" aria-pressed="false">Reviewed</button>
+      <button type="button" data-report-filter="dismissed" aria-pressed="false">Dismissed</button>
+      <button type="button" data-report-filter="actioned" aria-pressed="false">Actioned</button>
+      <button type="button" data-report-filter="all" aria-pressed="false">All</button>
+    </nav>
+    <label class="admin-report-type-filter">Report type
+      <select data-report-type>
+        <option value="all">All types</option>
+        <option value="post">Posts</option>
+        <option value="comment">Comments</option>
+        <option value="user">Members</option>
+        <option value="message">Messages and attachments</option>
+      </select>
+    </label>
+    <p class="admin-inbox-status" data-report-status role="status" aria-live="polite">Loading reports…</p>
+    <section class="admin-safety-investigation" data-investigation-panel hidden aria-live="polite"></section>
+    <section class="admin-inbox-list" data-report-list aria-live="polite"></section>
+    <div class="admin-pagination" data-report-pagination>
+      <button type="button" class="button button-outline" data-page-previous>Previous</button>
+      <span data-page-label></span>
+      <button type="button" class="button button-outline" data-page-next>Next</button>
+    </div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/admin_module_navigation.js" defer></script>
+  <script src="/assets/js/admin_reports.js" defer></script>
+</body>
+</html>

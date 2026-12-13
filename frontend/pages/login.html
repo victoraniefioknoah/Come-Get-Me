@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Log in — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <link rel="stylesheet" href="/assets/css/six_digit_code.css">
+</head>
+<body class="auth-page">
+  <header class="auth-header"><a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a><a class="text-link" href="/">Back home <span>↗</span></a></header>
+  <main class="auth-layout">
+    <section class="auth-art"><div class="auth-art-copy"><span class="eyebrow">Pick up where you left off</span><h1>There’s more<br>good stuff <em>ahead.</em></h1><p>Your next great conversation is just around the corner.</p></div><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=85" alt="A person smiling warmly"></section>
+    <section class="auth-form-wrap">
+      <div class="auth-form-heading"><span class="eyebrow">Welcome back</span><h2>Good to see <em>you again.</em></h2><p>Come on in — your people are waiting.</p></div>
+      <form class="auth-form" data-auth-form="login" novalidate>
+        <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+        <p class="form-message" aria-live="polite"></p>
+        <button class="button button-dark auth-submit" type="submit">Log in <span>↗</span></button>
+      </form>
+      <dialog class="auth-two-factor-dialog" data-two-factor-login-dialog aria-labelledby="two-factor-login-title">
+        <form data-two-factor-login-form>
+          <h2 id="two-factor-login-title">Check your email</h2>
+          <p>Enter the six-digit security code we sent you.</p>
+          <label for="two-factor-login-code">Email code</label>
+          <div class="six-digit-code" data-code-input role="group" aria-label="Six-digit email code">
+            <input type="hidden" name="code" data-code-value>
+            <input id="two-factor-login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Digit 1 of 6" data-code-digit>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 2 of 6" data-code-digit>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 3 of 6" data-code-digit>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 4 of 6" data-code-digit>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 5 of 6" data-code-digit>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 6 of 6" data-code-digit>
+          </div>
+          <p class="form-message" data-two-factor-login-message role="status" aria-live="polite"></p>
+          <div class="auth-two-factor-actions">
+            <button type="button" class="button button-outline" data-two-factor-login-cancel>Cancel</button>
+            <button type="submit" class="button button-dark" data-two-factor-login-submit>Verify</button>
+          </div>
+        </form>
+      </dialog>
+      <p class="auth-switch">New around here? <a href="/pages/register.html">Join us, it’s free</a></p>
+      <p class="auth-legal"><a href="/pages/privacy.html">Privacy</a> · <a href="/pages/terms.html">Terms</a></p>
+    </section>
+  </main>
+      <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+      <script src="/assets/js/admin_entry.js" defer></script>
+      <script src="/assets/js/six_digit_code.js" defer></script>
+  <script src="/assets/js/auth.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

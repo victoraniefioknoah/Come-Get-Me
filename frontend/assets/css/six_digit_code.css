@@ -1,0 +1,27 @@
+.six-digit-code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.six-digit-code input[data-code-digit] {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface-elevated);
+  box-shadow: var(--clay-inner);
+  font: 600 21px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.six-digit-code input[data-code-digit]:focus-visible {
+  outline: 2px solid var(--rose-dark);
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .six-digit-code { gap: 6px; }
+  .six-digit-code input[data-code-digit] { min-height: 46px; }
+}

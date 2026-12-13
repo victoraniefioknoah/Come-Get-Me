@@ -1,0 +1,2 @@
+backend/data/locations.sqlite filter=lfs diff=lfs merge=lfs -text
+Come-and-Get-Me-source.zip filter=lfs diff=lfs merge=lfs -text

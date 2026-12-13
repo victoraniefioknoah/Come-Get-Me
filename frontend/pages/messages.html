@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf7">
+  <title>Messages — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <nav aria-label="Account navigation"><a href="/pages/discover.html">Discover</a><a href="/pages/matches.html">Matches</a><a href="/pages/edit_profile.html">Your profile</a><button type="button" class="logout-button" data-logout>Log out</button></nav>
+  </header>
+  <main class="messages-main">
+    <div class="dashboard-heading"><span class="eyebrow">The beginning of a good conversation</span><h1>A little <em>hello.</em></h1></div>
+    <section class="chat-layout">
+      <aside class="conversation-list" aria-label="Your matches">
+        <div class="conversation-list-heading">
+          <h2>Conversations</h2>
+          <label class="conversation-search">
+            <span class="sr-only">Search conversations</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            <input id="messages-conversation-search" type="search" data-conversation-search placeholder="Search conversations…" autocomplete="off">
+          </label>
+          <button class="conversation-search-toggle" type="button" data-conversation-search-toggle aria-label="Search conversations" aria-expanded="false" aria-controls="messages-conversation-search" hidden>
+            <svg class="conversation-search-open-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            <svg class="conversation-search-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+        <div data-conversation-list data-page-scroll="messages-conversation-list"><p class="loading-state">Loading your matches…</p></div>
+      </aside>
+      <section class="conversation-panel" aria-label="Conversation">
+        <div class="conversation-placeholder" data-chat-placeholder><span>♡</span><p>Choose a match to start a conversation.</p></div>
+        <div class="active-conversation" data-active-conversation hidden>
+          <header class="chat-header">
+            <button class="chat-back-button" type="button" data-chat-back aria-label="Back to conversations" title="Back to conversations">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <img data-chat-photo alt="">
+            <div class="chat-person"><h2 data-chat-name></h2><span data-presence-status>Offline</span></div>
+            <div class="chat-header-actions">
+              <button class="chat-header-icon" type="button" data-start-video-call aria-label="Start video call" title="Video call">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"></rect><path d="m15 10 6-3v10l-6-3"></path></svg>
+              </button>
+              <button class="chat-header-icon" type="button" data-start-audio-call aria-label="Start audio call" title="Audio call">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-8-8l2-2-1-5Z"></path></svg>
+              </button>
+              <div class="chat-more-wrap">
+                <button class="chat-header-icon" type="button" data-chat-more-toggle aria-label="More conversation options" title="More options" aria-expanded="false" aria-controls="messages-chat-more-menu">
+                  <svg class="chat-more-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="19" r="1.5"></circle></svg>
+                </button>
+                <div class="chat-more-menu" id="messages-chat-more-menu" data-chat-more-menu hidden>
+                  <button type="button" data-chat-view-profile><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg><span>View profile</span></button>
+                  <button type="button" data-chat-mute><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-11.8-1.5M6 9v4l-2 3h16l-2-3v-2"></path><path d="m3 3 18 18"></path></svg><span>Mute notifications</span></button>
+                  <button type="button" data-chat-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><span>Search conversation</span></button>
+                  <button type="button" data-chat-clear><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path></svg><span>Clear chat</span></button>
+                  <button type="button" data-chat-delete><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="m10 11 4 5m0-5-4 5"></path></svg><span>Delete conversation</span></button>
+                  <button type="button" data-report-user><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 21H2L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg><span>Report</span></button>
+                  <button type="button" data-block-user><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m6 6 12 12"></path></svg><span>Block</span></button>
+                  <p class="chat-presence-notice">Your matches can see when you're online and when you were last active, so they know when you may be available.</p>
+                </div>
+              </div>
+            </div>
+          </header>
+          <div class="chat-messages" data-chat-messages data-page-scroll="messages-chat-messages" aria-live="polite"></div>
+          <p class="chat-typing" data-typing-status role="status" aria-live="polite" hidden></p>
+          <div class="chat-attachment-status" data-attachment-status role="status" aria-live="polite"></div>
+          <progress class="chat-upload-progress" data-upload-progress max="100" value="0" hidden></progress>
+          <section class="chat-image-preview" data-image-preview aria-label="Attachment preview" hidden>
+            <div class="chat-image-preview-gallery" data-image-preview-gallery aria-label="Selected photos" hidden></div>
+            <video data-image-preview-video controls playsinline preload="metadata" aria-label="Preview of the video you selected" hidden></video>
+            <div class="chat-image-preview-copy">
+              <p data-image-preview-status role="status" aria-live="polite"></p>
+              <div class="chat-image-preview-actions">
+                <button type="button" data-cancel-image>Cancel</button>
+                <button type="button" data-send-image>Send photo</button>
+              </div>
+            </div>
+          </section>
+          <form class="chat-form" data-chat-form>
+            <label class="sr-only" for="message-body">Write a message or letter</label>
+            <input data-chat-media-input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple hidden>
+            <div class="chat-composer-input">
+              <button class="chat-composer-tool" type="button" data-pick-image aria-label="Add a photo or video" title="Add a photo or video">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+              </button>
+              <textarea id="message-body" name="body" maxlength="10000" rows="1" placeholder="Write something kind…"></textarea>
+              <div class="chat-composer-tools">
+                <button class="chat-composer-tool" type="button" data-record-voice aria-label="Record voice note" title="Record voice note" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="chat-voice-recording" data-voice-recording hidden>
+              <button class="chat-voice-recording-action" type="button" data-record-cancel aria-label="Discard recording" title="Discard recording">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="M10 11v5m4-5v5"></path></svg>
+              </button>
+              <span class="chat-recording-indicator" aria-hidden="true"></span>
+              <span class="chat-recording-time" data-record-timer>0:00</span>
+              <div class="chat-recording-waveform" data-recording-waveform aria-hidden="true"></div>
+              <button class="chat-voice-recording-action" type="button" data-record-pause aria-label="Pause recording" title="Pause recording">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"></path></svg>
+              </button>
+              <button class="chat-voice-send" type="button" data-record-send aria-label="Send voice note" title="Send voice note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 16-7-6 16-3-7-7-2Z"></path><path d="m11 13 9-9"></path></svg>
+              </button>
+            </div>
+            <button class="chat-send-button" type="submit" aria-label="Send message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-7 18-3-7-8-3Z"></path><path d="m11 14 10-11"></path></svg></button>
+          </form>
+          <p class="chat-feedback" data-chat-feedback aria-live="polite"></p>
+          <dialog class="chat-report-dialog" data-report-dialog aria-labelledby="message-report-title">
+            <form data-report-form>
+              <h2 id="message-report-title">Send a safety report</h2>
+              <p data-report-context></p>
+              <label>Reason
+                <select name="reason" required>
+                  <option value="">Choose a reason</option>
+                  <option value="sexual_content">Pornography or unsolicited nude images</option>
+                  <option value="sexual_harassment">Sexual harassment or unwanted sexual messages</option>
+                  <option value="bullying">Bullying or insults</option>
+                  <option value="threats">Threats</option>
+                  <option value="scam_impersonation">Scam, impersonation, or fake profile</option>
+                  <option value="spam">Spam or suspicious activity</option>
+                  <option value="other">Other community-guidelines concern</option>
+                </select>
+              </label>
+              <label>Details (optional)
+                <textarea name="details" maxlength="500" rows="4"></textarea>
+              </label>
+              <p data-report-status role="status" aria-live="polite"></p>
+              <div><button type="button" data-close-report>Cancel</button><button type="submit">Report</button></div>
+            </form>
+          </dialog>
+          <dialog class="chat-call-dialog" data-call-dialog aria-labelledby="chat-call-title">
+            <h2 id="chat-call-title" data-call-title>Call</h2>
+            <p data-call-status role="status" aria-live="polite">Ready</p>
+            <div class="chat-call-videos">
+              <video data-remote-video autoplay playsinline></video>
+              <video data-local-video autoplay muted playsinline></video>
+            </div>
+            <audio data-remote-audio autoplay></audio>
+            <div class="chat-call-controls">
+              <button type="button" data-call-accept hidden>Accept</button>
+              <button type="button" data-call-decline hidden>Decline</button>
+              <button type="button" data-call-mute hidden>Mute</button>
+              <button type="button" data-call-camera hidden>Turn camera off</button>
+              <button type="button" data-call-switch-camera hidden>Switch camera</button>
+              <button type="button" data-call-end hidden>End call</button>
+              <button type="button" data-call-close>Close</button>
+            </div>
+          </dialog>
+        </div>
+      </section>
+    </section>
+  </main>
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/messages.js?v=3" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

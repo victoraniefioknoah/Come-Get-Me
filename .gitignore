@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+uploads/*
+!uploads/.gitkeep
+come-get-me-dev.pem
+come-get-me-dev-key.pem
+npm-debug.log*
+.DS_Store

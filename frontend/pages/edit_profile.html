@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- This page resumes the member profile wizard and keeps private answers in the profile API. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Your profile — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <nav aria-label="Account actions"><button type="button" class="logout-button" data-logout>Save and log out</button></nav>
+  </header>
+  <main class="profile-editor">
+    <section class="profile-welcome" data-onboarding-welcome hidden>
+      <span class="eyebrow">A new chapter</span>
+      <h1>Your account is <em>ready.</em></h1>
+      <p>Share the details that matter for compatibility. Sensitive personal questions stay optional, and you can update your answers later.</p>
+      <button class="button button-dark" type="button" data-onboarding-welcome-start>Let’s get to know you <span aria-hidden="true">↗</span></button>
+    </section>
+    <section class="profile-welcome" data-profile-complete hidden>
+      <span class="eyebrow">You’re all set</span>
+      <h1>Go meet <em>someone lovely.</em></h1>
+      <p class="onboarding-step-copy" data-completion-message>Your profile is saved. You can update your answers and photos whenever you like.</p>
+      <button class="button button-dark" type="button" data-profile-complete-start>Meet people <span aria-hidden="true">↗</span></button>
+    </section>
+    <div class="onboarding-progress-block">
+      <div class="onboarding-progress-meta">
+        <span>Your profile journey</span>
+        <span data-onboarding-step-label>Step 1 of 16</span>
+      </div>
+      <div class="onboarding-progress-track" role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1">
+        <span class="onboarding-progress-value" data-onboarding-progress></span>
+      </div>
+    </div>
+    <div class="dashboard-heading">
+      <span class="eyebrow">A little about you</span>
+      <h1 data-onboarding-title>Let them meet <em>the real you.</em></h1>
+      <p data-onboarding-description>Your answers save as you go. Core matchmaking choices are required; sensitive personal details stay optional.</p>
+    </div>
+    <!-- Each step's visible title and guidance come from the shared header; legends label fieldsets for assistive technology. -->
+    <!-- One picker is shared by the photo examples, editor, and ordering stages. -->
+    <input id="profilePhotos" class="photo-upload-input" type="file" accept="image/jpeg,image/png,image/webp" multiple data-profile-photos tabindex="-1" aria-hidden="true">
+    <form class="profile-form" data-profile-form novalidate hidden>
+      <fieldset class="onboarding-step" data-onboarding-step>
+        <legend class="onboarding-question">What are you looking for?</legend>
+        <span class="choice-label">I’m looking for <span class="label-hint">Required · choose at least one</span></span>
+        <div class="choice-grid" role="group" aria-label="Relationship goals" aria-required="true">
+          <label><input type="checkbox" name="relationshipGoals" value="Serious relationship">A serious relationship</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Marriage">Marriage</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Friendship">Friendship</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Casual dating">Casual dating</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Someone to talk to">Someone to talk to</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Companionship">Companionship</label>
+          <label><input type="checkbox" name="relationshipGoals" value="Still figuring it out">Still figuring it out</label>
+        </div>
+        <span class="choice-label">Who would you like to meet? <span class="label-hint">Required · choose at least one</span></span>
+        <div class="choice-grid" role="group" aria-label="Who you would like to meet" aria-required="true">
+          <label><input type="checkbox" name="interestedIn" value="Men">Men</label>
+          <label><input type="checkbox" name="interestedIn" value="Women">Women</label>
+          <label><input type="checkbox" name="interestedIn" value="Non-binary people">Non-binary people</label>
+          <label><input type="checkbox" name="interestedIn" value="Everyone">Everyone</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Tell us a little more about you</legend>
+        <label for="relationshipStatus">Marital status <span class="label-hint">Required</span></label>
+        <select id="relationshipStatus" name="relationshipStatus" data-choice-pills required><option value="" selected disabled>Choose your marital status</option><option>Single</option><option>Married</option><option>Living together</option><option>Divorced</option><option>Widowed</option><option>Separated</option><option>Not looking</option></select>
+        <div class="range-heading"><label for="longestRelationshipYears">Longest relationship <span class="label-hint">Optional</span></label><output data-relationship-length-label>Choose</output></div>
+        <input id="longestRelationshipYears" name="longestRelationshipYears" type="range" min="0" max="50" step="1" value="0" data-profile-range="longestRelationshipYears">
+        <span class="choice-label">Eye color <span class="label-hint">Required</span></span>
+        <select id="eyeColor" name="eyeColor" data-choice-pills="eye" required><option value="" selected disabled>Choose your eye color</option><option>Blue</option><option>Green</option><option>Brown</option><option>Hazel</option><option>Gray</option><option>Other</option></select>
+        <span class="choice-label">Hair color <span class="label-hint">Required</span></span>
+        <select id="hairColor" name="hairColor" data-choice-pills="hair" required><option value="" selected disabled>Choose your hair color</option><option>Black</option><option>Blonde</option><option>Brown</option><option>Red</option><option>Gray</option><option>Bald</option><option>Mixed color</option><option>Other</option></select>
+        <div class="range-heading"><label for="heightCm">Height <span class="label-hint">Optional</span></label><output data-height-label>Choose</output></div>
+        <input id="heightCm" name="heightCm" type="range" min="120" max="230" step="1" value="120" data-profile-range="heightCm">
+        <label for="bodyType">Body type <span class="label-hint">Required</span></label>
+        <select id="bodyType" name="bodyType" data-choice-pills required><option value="" selected disabled>Choose your body type</option><option>Thin</option><option>Athletic</option><option>Average</option><option>Curvy</option><option>Lean</option><option>Other</option></select>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Your lifestyle</legend>
+        <span class="choice-label">Personality type <span class="label-hint">Optional · choose any</span></span>
+        <div class="choice-grid">
+          <label><input type="checkbox" name="personalityTypes" value="Adventurer">Adventurer</label>
+          <label><input type="checkbox" name="personalityTypes" value="Animal lover">Animal lover</label>
+          <label><input type="checkbox" name="personalityTypes" value="Athletic">Athletic</label>
+          <label><input type="checkbox" name="personalityTypes" value="Blue collar">Blue collar</label>
+          <label><input type="checkbox" name="personalityTypes" value="Free thinker">Free thinker</label>
+          <label><input type="checkbox" name="personalityTypes" value="Hopeless romantic">Hopeless romantic</label>
+          <label><input type="checkbox" name="personalityTypes" value="Creative">Creative</label>
+          <label><input type="checkbox" name="personalityTypes" value="Independent thinker">Independent thinker</label>
+          <label><input type="checkbox" name="personalityTypes" value="Romantic">Romantic</label>
+          <label><input type="checkbox" name="personalityTypes" value="Ambitious">Ambitious</label>
+        </div>
+        <label for="drinking">Alcohol consumption <span class="label-hint">Optional · private</span></label>
+        <select id="drinking" name="drinking" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Socially</option><option>Often</option></select>
+        <label for="smoking">Smoking <span class="label-hint">Optional · private</span></label>
+        <select id="smoking" name="smoking" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Sometimes</option><option>Often</option></select>
+        <label for="drugUse">Drug use <span class="label-hint">Optional</span></label>
+        <select id="drugUse" name="drugUse" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Socially</option><option>Often</option></select>
+        <label for="vehicleOwnership">Vehicle ownership</label>
+        <select id="vehicleOwnership" name="vehicleOwnership" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Yes</option></select>
+        <label for="exercise">Do you exercise?</label>
+        <select id="exercise" name="exercise" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Rarely</option><option>Sometimes</option><option>Often</option><option>Every day</option></select>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Family and home life</legend>
+        <label for="hasChildren">Do you have kids? <span class="label-hint">Optional · private</span></label>
+        <select id="hasChildren" name="hasChildren" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option value="false">No</option><option value="true">Yes</option><option value="allAdults">All my kids are over 18</option></select>
+        <label for="wantsChildren">Do you want kids? <span class="label-hint">Optional · private</span></label>
+        <select id="wantsChildren" name="wantsChildren" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Yes</option><option>No</option><option>Undecided</option></select>
+        <label for="pets">Do you have pets?</label>
+        <select id="pets" name="pets" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Cat</option><option>Dog</option><option>Cat and dog</option><option>Birds</option><option>Other</option></select>
+        <label for="parentsMaritalStatus">Parents' marital status <span class="label-hint">Optional · private</span></label>
+        <select id="parentsMaritalStatus" name="parentsMaritalStatus" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Still married</option><option>Divorced</option><option>Separated</option><option>One parent has passed away</option><option>Both parents have passed away</option><option>Not together</option></select>
+        <div class="range-heading"><label for="siblingCount">Number of siblings <span class="label-hint">Required</span></label><output data-sibling-label>Choose</output></div>
+        <input id="siblingCount" name="siblingCount" type="range" min="0" max="20" step="1" value="0" data-profile-range="siblingCount">
+        <label for="birthOrder">Select your birth order <span class="label-hint">Required</span></label>
+        <select id="birthOrder" name="birthOrder" data-choice-pills="birth-order" required><option value="" selected disabled>Choose your birth order</option><option>Only child</option><option>Oldest</option><option>Second</option><option>Middle</option><option>Youngest</option><option>Fourth or later</option></select>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Your interests</legend>
+        <span class="choice-label">Pick at least 3 things you enjoy <span class="label-hint" data-interest-count>0 selected</span></span>
+        <div class="choice-grid interest-choices" data-interest-choices role="group" aria-label="Your interests; choose at least three" aria-required="true">
+          <label><input type="checkbox" name="interests" value="Traveling">Traveling</label><label><input type="checkbox" name="interests" value="Cooking">Cooking</label>
+          <label><input type="checkbox" name="interests" value="Swimming">Swimming</label><label><input type="checkbox" name="interests" value="Reading">Reading</label>
+          <label><input type="checkbox" name="interests" value="Music">Music</label><label><input type="checkbox" name="interests" value="Movies">Movies</label>
+          <label><input type="checkbox" name="interests" value="Sports">Sports</label><label><input type="checkbox" name="interests" value="Fitness">Fitness</label>
+          <label><input type="checkbox" name="interests" value="Hiking">Hiking</label><label><input type="checkbox" name="interests" value="Photography">Photography</label>
+          <label><input type="checkbox" name="interests" value="Dancing">Dancing</label><label><input type="checkbox" name="interests" value="Gaming">Gaming</label>
+          <label><input type="checkbox" name="interests" value="Shopping">Shopping</label><label><input type="checkbox" name="interests" value="Art">Art</label>
+          <label><input type="checkbox" name="interests" value="Nature">Nature</label><label><input type="checkbox" name="interests" value="Technology">Technology</label>
+          <label><input type="checkbox" name="interests" value="Gardening">Gardening</label><label><input type="checkbox" name="interests" value="Volunteering">Volunteering</label>
+        </div>
+        <label for="customInterest">Add another interest <span class="label-hint">Up to 30 characters</span></label>
+        <div class="interest-entry">
+          <input id="customInterest" type="text" maxlength="30" placeholder="Add an interest" data-custom-interest>
+          <button type="button" class="button button-outline" data-add-interest>Add</button>
+        </div>
+        <p class="interest-entry-message" data-interest-entry-message role="status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Your personality</legend>
+        <label for="headline">A short profile headline <span class="label-hint">Optional</span></label>
+        <input id="headline" name="headline" maxlength="80" placeholder="A little sunshine and a lot of curiosity">
+        <label for="bio">Tell people about yourself <span class="label-hint">Optional</span></label>
+        <textarea id="bio" name="bio" rows="3" placeholder="What would you like people to know about you?"></textarea>
+        <label for="talkAbout">What could you talk about for hours? <span class="label-hint">Optional</span></label>
+        <textarea id="talkAbout" name="talkAbout" rows="3" maxlength="500" placeholder="A topic you love, a hobby, or something you are curious about"></textarea>
+        <label for="personalityDescription">How would you describe your personality? <span class="label-hint">Optional</span></label>
+        <textarea id="personalityDescription" name="personalityDescription" rows="2" maxlength="300" placeholder="A few words that feel like you"></textarea>
+        <label for="socialPreference">Are you introverted or extroverted?</label>
+        <select id="socialPreference" name="socialPreference" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Introverted</option><option>In between</option><option>Extroverted</option></select>
+        <label for="romantic">Would you describe yourself as romantic?</label>
+        <select id="romantic" name="romantic" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Yes</option><option>Sometimes</option><option>Not especially</option></select>
+        <label for="goingOutPreference">Going out or staying in?</label>
+        <select id="goingOutPreference" name="goingOutPreference" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Mostly going out</option><option>A little of both</option><option>Mostly staying in</option></select>
+        <label for="whatMakesHappy">What makes you happy? <span class="label-hint">Optional</span></label>
+        <textarea id="whatMakesHappy" name="whatMakesHappy" rows="2" maxlength="240" placeholder="The little things count"></textarea>
+        <label for="idealWeekend">What is your ideal weekend? <span class="label-hint">Optional</span></label>
+        <textarea id="idealWeekend" name="idealWeekend" rows="2" maxlength="240" placeholder="A favorite way to spend your time"></textarea>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Education and career</legend>
+        <label for="educationLevel">Highest education level</label>
+        <select id="educationLevel" name="educationLevel" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>High school</option><option>Trade or certificate</option><option>Some college</option><option>Some university</option><option>Associate's degree</option><option>Bachelor’s degree</option><option>Master's degree</option><option>Graduate degree</option><option>Other</option></select>
+        <label for="ethnicity">Ethnicity</label>
+        <select id="ethnicity" name="ethnicity" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>African American</option><option>Asian</option><option>Caucasian</option><option>Black</option><option>Indian</option><option>Indigenous / Aboriginal</option><option>Latin / Hispanic</option><option>Middle Eastern</option><option>Mixed</option><option>Other</option></select>
+        <label for="occupation">Occupation <span class="label-hint">Optional</span></label>
+        <input id="occupation" name="occupation" maxlength="100" placeholder="Your work, if you’d like to share">
+        <label for="industry">Industry <span class="label-hint">Optional</span></label>
+        <input id="industry" name="industry" maxlength="100" placeholder="Your field">
+        <label for="incomeBracket">Income <span class="label-hint">Optional · visible to Premium members</span></label>
+        <select id="incomeBracket" name="incomeBracket" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Under $25,000</option><option>$25,001–$35,000</option><option>$35,001–$50,000</option><option>$50,001–$75,000</option><option>$75,001–$100,000</option><option>Over $100,000</option></select>
+        <label for="religion">Religion or belief <span class="label-hint">Optional · private</span></label>
+        <select id="religion" name="religion" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Non-religious</option><option>Anglican</option><option>Baptist</option><option>Catholic</option><option>Christian - other</option><option>Muslim</option><option>Jewish</option><option>Hindu</option><option>Buddhist</option><option>Sikh</option><option>Spiritual</option><option>Another belief</option></select>
+        <span class="choice-label">What languages do you speak? <span class="label-hint">Optional · choose all that apply</span></span>
+        <div class="choice-grid language-choice-grid" data-language-choices role="group" aria-label="Languages you speak">
+          <label><input type="checkbox" name="languages" value="None" data-language-none>None</label>
+          <label><input type="checkbox" name="languages" value="English">English</label>
+          <label><input type="checkbox" name="languages" value="Spanish">Spanish</label>
+          <label><input type="checkbox" name="languages" value="French">French</label>
+          <label><input type="checkbox" name="languages" value="Portuguese">Portuguese</label>
+          <label><input type="checkbox" name="languages" value="German">German</label>
+        </div>
+        <div class="choice-grid language-choice-grid" data-language-more-options hidden>
+          <label><input type="checkbox" name="languages" value="Arabic">Arabic</label>
+          <label><input type="checkbox" name="languages" value="Bengali">Bengali</label>
+          <label><input type="checkbox" name="languages" value="Chinese">Chinese</label>
+          <label><input type="checkbox" name="languages" value="Dutch">Dutch</label>
+          <label><input type="checkbox" name="languages" value="Greek">Greek</label>
+          <label><input type="checkbox" name="languages" value="Hindi">Hindi</label>
+          <label><input type="checkbox" name="languages" value="Italian">Italian</label>
+          <label><input type="checkbox" name="languages" value="Japanese">Japanese</label>
+          <label><input type="checkbox" name="languages" value="Korean">Korean</label>
+          <label><input type="checkbox" name="languages" value="Polish">Polish</label>
+          <label><input type="checkbox" name="languages" value="Punjabi">Punjabi</label>
+          <label><input type="checkbox" name="languages" value="Russian">Russian</label>
+          <label><input type="checkbox" name="languages" value="Swahili">Swahili</label>
+          <label><input type="checkbox" name="languages" value="Tagalog">Tagalog</label>
+          <label><input type="checkbox" name="languages" value="Turkish">Turkish</label>
+          <label><input type="checkbox" name="languages" value="Urdu">Urdu</label>
+          <label><input type="checkbox" name="languages" value="Vietnamese">Vietnamese</label>
+          <label><input type="checkbox" name="languages" value="Other">Other</label>
+        </div>
+        <button class="language-more-button" type="button" data-language-more aria-expanded="false">+ More options</button>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Your ideal partner</legend>
+        <div class="range-heading"><span>Age range</span><output data-partner-age-range>Any age</output></div>
+        <div class="age-range-slider" data-age-range-slider>
+          <span class="age-range-track" aria-hidden="true"><span data-age-range-fill></span></span>
+          <label class="sr-only" for="partnerAgeMin">Minimum age</label>
+          <input id="partnerAgeMin" name="partnerAgeMin" type="range" min="18" max="100" step="1" value="18" aria-label="Minimum preferred age">
+          <label class="sr-only" for="partnerAgeMax">Maximum age</label>
+          <input id="partnerAgeMax" name="partnerAgeMax" type="range" min="18" max="100" step="1" value="100" aria-label="Maximum preferred age">
+        </div>
+        <div class="range-heading"><label for="distanceKm">Maximum distance</label><output data-distance-label>Anywhere</output></div>
+        <input id="distanceKm" name="distanceKm" type="range" min="25" max="500" step="25" value="500">
+        <span class="choice-label">What Matters Most to You in a Partner? <span class="label-hint">Optional · choose up to 5</span></span>
+        <div class="choice-grid" role="group" aria-label="What matters most to you in a partner">
+          <label><input type="checkbox" name="partnerQualities" value="Kindness">Kindness</label>
+          <label><input type="checkbox" name="partnerQualities" value="Honesty">Honesty</label>
+          <label><input type="checkbox" name="partnerQualities" value="Humor">Humor</label>
+          <label><input type="checkbox" name="partnerQualities" value="Good communication">Good communication</label>
+          <label><input type="checkbox" name="partnerQualities" value="Emotional maturity">Emotional maturity</label>
+          <label><input type="checkbox" name="partnerQualities" value="Reliability">Reliability</label>
+          <label><input type="checkbox" name="partnerQualities" value="Affection">Affection</label>
+          <label><input type="checkbox" name="partnerQualities" value="Ambition">Ambition</label>
+          <label><input type="checkbox" name="partnerQualities" value="Adventure">Adventure</label>
+          <label><input type="checkbox" name="partnerQualities" value="Open-mindedness">Open-mindedness</label>
+        </div>
+        <label for="partnerQualitiesOther">Another quality <span class="label-hint">Optional · separate multiple with commas</span></label>
+        <input id="partnerQualitiesOther" name="partnerQualitiesOther" maxlength="240" placeholder="Add another quality">
+        <label for="preferredSmoking">Would you date someone who smokes?</label>
+        <select id="preferredSmoking" name="preferredSmoking" data-choice-pills><option value="">No preference</option><option>No</option><option>Yes</option><option>Only occasionally</option><option>Only date smokers</option></select>
+        <label for="dateOthersWithChildren">Would you date someone with children?</label>
+        <select id="dateOthersWithChildren" name="dateOthersWithChildren" data-choice-pills><option value="">No preference</option><option>No</option><option>Yes</option><option>Only a single parent</option></select>
+        <span class="choice-label">Your relationship priorities <span class="label-hint">Optional · choose any</span></span>
+        <div class="choice-grid">
+          <label><input type="checkbox" name="relationshipPriorities" value="Trust">Trust</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Honesty">Honesty</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Good communication">Good communication</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Quality time">Quality time</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Affection">Affection</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Loyalty">Loyalty</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Commitment">Commitment</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Shared values">Shared values</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Emotional support">Emotional support</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Independence">Independence</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Family">Family</label>
+          <label><input type="checkbox" name="relationshipPriorities" value="Mutual respect">Mutual respect</label>
+        </div>
+      </fieldset>
+
+      <section class="phone-verification-panel" data-phone-verification aria-label="Phone number verification" hidden>
+        <fieldset class="onboarding-step" data-onboarding-step hidden>
+          <legend class="onboarding-question">Verify your account</legend>
+          <h2>We need your phone number to keep your account safe</h2>
+          <p class="phone-verification-copy">Add your mobile number and we’ll text you a verification code. Don't worry - your number won't appear publicly. Messaging and data rates may apply.</p>
+          <label for="phoneVerificationCountry">Country</label>
+          <select id="phoneVerificationCountry" data-phone-country data-searchable data-search-placeholder="Search countries…">
+            <option value="">Choose a country</option>
+          </select>
+          <input id="phoneVerificationCallingCode" type="hidden" data-phone-calling-code>
+          <button type="button" class="button button-outline" data-phone-country-retry aria-label="Try loading this country's phone code again" hidden>Try again</button>
+          <label for="phoneVerificationNumber">Phone number</label>
+          <input id="phoneVerificationNumber" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="Enter your phone number" data-phone-local-number>
+          <button type="button" class="button button-outline" data-phone-send>Send code</button>
+          <button type="button" class="button button-outline" data-phone-back-to-details>Back to profile</button>
+          <p class="phone-verification-note">Use a mobile number that can receive text messages. <a href="/pages/privacy.html">Learn more</a></p>
+          <p class="phone-verification-status" data-phone-status role="status" aria-live="polite">Loading your saved country…</p>
+        </fieldset>
+        <fieldset class="onboarding-step" data-onboarding-step hidden>
+          <legend class="onboarding-question">Verify your phone number</legend>
+          <div data-phone-code-fields data-code-input hidden>
+            <label id="phoneVerificationCodeLabel">Verification code</label>
+            <div class="phone-code-inputs" data-phone-code-digits role="group" aria-labelledby="phoneVerificationCodeLabel">
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Digit 1 of 6" data-phone-code-digit data-code-digit>
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 2 of 6" data-phone-code-digit data-code-digit>
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 3 of 6" data-phone-code-digit data-code-digit>
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 4 of 6" data-phone-code-digit data-code-digit>
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 5 of 6" data-phone-code-digit data-code-digit>
+              <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 6 of 6" data-phone-code-digit data-code-digit>
+            </div>
+            <input id="phoneVerificationCode" type="hidden" data-phone-code data-code-value>
+            <button type="button" class="button button-dark" data-phone-confirm>Verify phone number</button>
+          </div>
+          <button type="button" class="button button-outline" data-phone-change-number>Use a different number</button>
+          <p class="phone-verification-status" data-phone-status role="status" aria-live="polite"></p>
+        </fieldset>
+      </section>
+
+      <!-- Photo onboarding begins only after phone verification succeeds. -->
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Let’s add some photos</legend>
+        <div class="photo-example-carousel" aria-label="Photo examples">
+          <article class="photo-example-card photo-example-portrait">
+            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=700&q=80" alt="Example of a clear portrait with the whole face visible" loading="lazy">
+            <h3>A clear portrait</h3><p>Choose a recent photo where your face is easy to see.</p>
+          </article>
+          <article class="photo-example-card">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=80" alt="Example of a relaxed profile photo" loading="lazy">
+            <h3>A natural moment</h3><p>Add a relaxed photo that shows a little more of your personality.</p>
+          </article>
+          <article class="photo-example-card photo-example-full-body">
+            <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80" alt="Example of a full-body profile photo" loading="lazy">
+            <h3>A full-body photo</h3><p>Include one recent photo that shows you head to toe.</p>
+          </article>
+        </div>
+        <button class="button button-dark photo-upload-trigger" type="button" data-open-photo-picker>Add your photos</button>
+        <p class="photo-upload-status" data-photo-status role="status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Edit your photos</legend>
+        <div class="profile-photo-previews photo-editor-carousel" data-photo-previews data-page-scroll="profile-photo-editor" aria-label="Your photos" aria-live="polite"></div>
+        <div class="photo-editor-dots" data-photo-editor-dots aria-label="Choose a photo"></div>
+        <p class="photo-upload-status" data-photo-edit-status role="status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Let’s finalize your photos</legend>
+        <div class="profile-photo-previews profile-photo-order" data-photo-order-previews data-page-scroll="profile-photo-order" aria-live="polite"></div>
+        <p class="photo-upload-status" data-photo-order-status role="status"></p>
+      </fieldset>
+
+      <!-- Separate verification panels keep each consent, capture, and review action explicit. -->
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Identity verification</legend>
+        <div class="identity-wizard" data-identity-wizard>
+          <section class="identity-stage" data-verification-panel="intro">
+            <h2>Let’s keep it real</h2>
+            <p>For more authentic connections, users in your region are required to complete a biometric Face Check using a short video selfie and an identity document.</p>
+            <p>This helps prevent fraud, detect duplicate accounts, and enforce our terms. If your profile photos match your Face Check and identity document, you’ll receive a <strong>Photo Verified</strong> badge.<br><a href="/pages/privacy.html"><strong>Learn more</strong></a></p>
+            <p>Your profile won’t be visible to others until you complete this step.</p>
+            <div class="identity-stage-actions">
+              <button type="button" class="button button-outline" data-verification-exit>Back</button>
+              <button type="button" class="button button-dark" data-verification-continue>Complete now</button>
+            </div>
+          </section>
+
+          <section class="identity-stage identity-face-stage" data-verification-panel="face" hidden>
+            <button type="button" class="identity-face-close" data-verification-back aria-label="Close face check"><span aria-hidden="true">×</span></button>
+            <h2>Verify your profile</h2>
+            <div class="identity-capture identity-face-capture">
+              <div class="identity-face-frame">
+                <div class="identity-face-guide" data-face-placeholder aria-hidden="true"></div>
+                <video data-identity-camera autoplay muted playsinline aria-label="Video selfie preview" hidden></video>
+                <img data-identity-selfie-preview alt="Video selfie image" hidden>
+                <canvas data-identity-capture-canvas hidden></canvas>
+                <svg class="identity-face-arrow" data-face-arrow="right" viewBox="0 0 64 64" aria-hidden="true" hidden>
+                  <path d="M10 32h42m-17-17 17 17-17 17"></path>
+                </svg>
+                <svg class="identity-face-arrow" data-face-arrow="left" viewBox="0 0 64 64" aria-hidden="true" hidden>
+                  <path d="M54 32H12m17-17L12 32l17 17"></path>
+                </svg>
+                <svg class="identity-face-arrow" data-face-arrow="up" viewBox="0 0 64 64" aria-hidden="true" hidden>
+                  <path d="M32 54V12M15 29l17-17 17 17"></path>
+                </svg>
+                <svg class="identity-face-arrow" data-face-arrow="down" viewBox="0 0 64 64" aria-hidden="true" hidden>
+                  <path d="M32 10v42m17-17L32 52 15 35"></path>
+                </svg>
+                <div class="identity-face-oval-guide" aria-hidden="true"></div>
+              </div>
+              <p data-face-verification-status role="status" aria-live="polite">Look straight ahead</p>
+              <div class="identity-face-controls">
+                <button type="button" class="button button-outline" data-face-retry hidden>Try again</button>
+                <button type="button" class="button button-dark" data-face-continue hidden>Next</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="identity-stage" data-verification-panel="document" hidden>
+            <h2>Choose an identity document</h2>
+            <p>Select the document you’ll use. If you don’t have one of these IDs, you can submit two different supporting documents instead.</p>
+            <label for="identityDocumentType">Document type</label>
+            <select id="identityDocumentType" data-identity-document-type>
+              <option value="national_id">National identity card</option>
+              <option value="drivers_license">Driver’s license</option>
+              <option value="passport">Passport</option>
+              <option value="residence_permit">Residence permit</option>
+              <option value="none">I don’t have one of these</option>
+            </select>
+            <div class="identity-supporting-types" data-identity-supporting-fields hidden>
+              <p class="identity-privacy-note">Choose two different documents that show your name or date of birth.</p>
+              <label for="supportingOneType">First document type</label>
+              <select id="supportingOneType" data-supporting-one-type>
+                <option value="utility_bill">Utility bill</option><option value="bank_statement">Bank statement</option>
+                <option value="school_record">School record</option><option value="employment_record">Employment record</option>
+                <option value="government_letter">Government letter</option><option value="birth_certificate">Birth certificate</option>
+              </select>
+              <label for="supportingTwoType">Second document type</label>
+              <select id="supportingTwoType" data-supporting-two-type>
+                <option value="bank_statement">Bank statement</option><option value="utility_bill">Utility bill</option>
+                <option value="school_record">School record</option><option value="employment_record">Employment record</option>
+                <option value="government_letter">Government letter</option><option value="birth_certificate">Birth certificate</option>
+              </select>
+            </div>
+            <div class="identity-stage-actions">
+              <button type="button" class="button button-outline" data-verification-back>Back</button>
+              <button type="button" class="button button-dark" data-document-continue>Next</button>
+            </div>
+          </section>
+
+          <section class="identity-stage" data-verification-panel="capture" hidden>
+            <h2>Capture your documents</h2>
+            <p data-document-guidance>Keep the whole document in frame and make sure the text is readable.</p>
+            <div class="identity-capture">
+              <h3 data-document-side-heading>Front of your document</h3>
+              <video data-document-camera autoplay muted playsinline aria-label="Document capture camera preview" hidden></video>
+              <img data-document-preview alt="Captured document image preview" hidden>
+              <canvas data-document-capture-canvas hidden></canvas>
+              <button type="button" class="button button-outline" data-document-start-camera>Open camera</button>
+              <button type="button" class="button button-dark" data-document-capture hidden>Capture image</button>
+              <button type="button" class="button button-outline" data-document-retake hidden>Retake image</button>
+              <label class="identity-file-picker" for="identityDocumentFile">
+                <span class="identity-file-picker-button">Choose an image</span>
+                <span data-document-file-name>No image selected</span>
+              </label>
+              <input id="identityDocumentFile" class="identity-file-input" type="file" accept="image/jpeg,image/png,image/webp" data-identity-document-file>
+              <p data-document-capture-status role="status" aria-live="polite"></p>
+            </div>
+            <div class="identity-stage-actions">
+              <button type="button" class="button button-outline" data-verification-back>Back</button>
+              <button type="button" class="button button-outline" data-document-previous hidden>Back to previous image</button>
+              <button type="button" class="button button-dark" data-document-next hidden>Next</button>
+              <button type="button" class="button button-dark" data-document-review hidden>Review verification</button>
+            </div>
+          </section>
+
+          <section class="identity-stage" data-verification-panel="review" hidden>
+            <h2 data-review-heading>Review and submit</h2>
+            <p data-review-description>Check your face recording and each document image before submitting.</p>
+            <div class="verification-summary" data-verification-summary role="status" aria-live="polite">Checking verification status…</div>
+            <div data-verification-review-fields>
+              <div class="identity-review-previews">
+                <figure><img data-review-selfie alt="Face verification image"><figcaption>Face verification image</figcaption></figure>
+                <figure><img data-review-first-document alt="First identity document image"><figcaption data-review-first-label>Document front</figcaption></figure>
+                <figure><img data-review-second-document alt="Second identity document image"><figcaption data-review-second-label>Document back</figcaption></figure>
+              </div>
+              <figure class="identity-recording-review">
+                <video data-review-face-recording controls playsinline preload="metadata" aria-label="Review your face-verification recording"></video>
+                <figcaption>Continuous face-verification recording</figcaption>
+              </figure>
+              <label class="choice-option"><input type="checkbox" data-identity-document-attestation> I confirm these documents belong to me and show my correct name or date of birth.</label>
+              <label class="choice-option"><input type="checkbox" data-identity-verification-consent> I agree to submit the full verification video, which may include my upper body and nearby surroundings, and the document images for identity verification. I understand that these checks may not detect every attempt to misrepresent identity.</label>
+            </div>
+            <div class="identity-stage-actions">
+              <button type="button" class="button button-outline" data-verification-back>Back</button>
+              <button type="button" class="button button-dark" data-identity-submit>Submit verification</button>
+              <button type="button" class="button button-outline" data-identity-refresh>Refresh status</button>
+              <button type="button" class="button button-dark" data-identity-continue hidden>Next</button>
+            </div>
+            <p class="photo-upload-status" data-face-submit-status role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Review your profile</legend>
+        <div class="profile-review" data-profile-review></div>
+        <span class="choice-label">Your preferences</span>
+        <label class="choice-option"><input type="checkbox" name="discoverable" value="true" checked>Show my profile in discovery</label>
+        <label class="choice-option"><input type="checkbox" name="emailNotifications" value="true">Email me about account activity when available</label>
+        <label class="choice-option"><input type="checkbox" name="inAppNotifications" value="true" checked>Enable in-app notifications when available</label>
+      </fieldset>
+
+      <fieldset class="onboarding-step" data-onboarding-step hidden>
+        <legend class="onboarding-question">Our community promise</legend>
+        <label class="choice-option"><input type="checkbox" name="communityPledgeAccepted" value="true" required>I agree to follow the community promise.</label>
+        <label class="choice-option terms-confirmation"><input type="checkbox" name="termsAccepted" value="true" required>I accept the <a href="/pages/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/pages/privacy.html" target="_blank" rel="noopener">Privacy</a>.</label>
+      </fieldset>
+
+      <p class="form-message" aria-live="polite" data-profile-message></p>
+      <div class="onboarding-actions">
+        <button class="button button-outline" type="button" data-onboarding-back hidden>Back</button>
+        <button class="button button-dark" type="button" data-onboarding-next>Next <span aria-hidden="true">↗</span></button>
+        <button class="button button-dark" type="submit" data-onboarding-submit hidden>Finish my profile <span aria-hidden="true">↗</span></button>
+      </div>
+    </form>
+  </main>
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/placedb_country_data.js" defer></script>
+  <script src="/assets/js/location_data.js" defer></script>
+  <script src="/vendor/libphonenumber-js/libphonenumber-max.js" defer></script>
+  <script src="/assets/js/six_digit_code.js" defer></script>
+  <script src="/assets/js/phone_verification.js" defer></script>
+  <script src="/assets/js/custom_select.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+  <script type="module" src="/assets/js/profile.js"></script>
+</body>
+</html>

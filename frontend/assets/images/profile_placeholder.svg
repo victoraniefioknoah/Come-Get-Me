@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" role="img" aria-labelledby="title description">
+  <title id="title">Profile photo placeholder</title>
+  <desc id="description">A soft peach silhouette on a warm cream background</desc>
+  <rect width="640" height="760" fill="#f3e5dc"/>
+  <circle cx="320" cy="275" r="118" fill="#d89f8c"/>
+  <path d="M92 760c15-161 96-252 228-252s213 91 228 252" fill="#d89f8c"/>
+  <circle cx="460" cy="120" r="40" fill="#fffaf7" opacity=".8"/>
+  <path d="M453 120h14m-7-7v14" stroke="#e8847d" stroke-width="3" stroke-linecap="round"/>
+</svg>

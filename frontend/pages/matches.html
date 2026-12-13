@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf7">
+  <title>Your matches — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <nav aria-label="Account navigation"><a href="/pages/discover.html">Discover</a><a class="active" href="/pages/matches.html">Matches</a><a href="/pages/edit_profile.html">Your profile</a><button type="button" class="logout-button" data-logout>Log out</button></nav>
+  </header>
+  <main class="matches-main">
+    <div class="dashboard-heading"><span class="eyebrow">Good things, going both ways</span><h1>Look who <em>clicked.</em></h1><p>A mutual like is a lovely start. Say hello whenever it feels right.</p></div>
+    <section class="matches-grid" data-matches-grid aria-live="polite"><p class="loading-state" data-matches-status>Finding your matches…</p></section>
+  </main>
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/matches.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

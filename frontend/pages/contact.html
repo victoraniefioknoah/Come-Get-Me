@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- Provides a working, rate-limited contact form backed by the private admin inbox. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Send a question or support request to the Come & Get Me team.">
+  <title>Contact Us — Come & Get Me</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/resource-pages.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/" aria-label="Come & Get Me home"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a><a class="text-link" href="/">Back home <span>↗</span></a></header>
+  <main class="resource-main">
+    <section class="resource-hero">
+      <span class="eyebrow">Contact</span>
+      <h1>What can we<br><em>help you with?</em></h1>
+      <p>Use this form for account questions, accessibility concerns, or other messages for the team. Please do not include passwords, payment details, or identity documents.</p>
+    </section>
+    <section class="resource-section">
+      <h2>Send a message</h2>
+      <p>Your message will reach our support team. Include an email address you can access so we can follow up when a reply is needed.</p>
+      <form class="resource-form" data-contact-form data-contact-kind="contact" data-page-state-form="contact" data-page-state-fields="name,email,subject,message">
+        <label>Name <input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Subject <input name="subject" maxlength="120" required></label>
+        <label>Your message <textarea name="message" maxlength="3000" required></textarea></label>
+        <label class="visually-hidden-field" aria-hidden="true">Leave this field empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="form-message" data-form-status role="status" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">Send message <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+    <div class="resource-actions"><a class="button button-outline" href="/pages/account-help.html">Account help <span>↗</span></a><a class="button button-outline" href="/pages/feedback.html">Share feedback <span>↗</span></a></div>
+  </main>
+  <script src="/assets/js/contact_forms.js" defer></script>
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

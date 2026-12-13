@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- Captures product suggestions and issue reports through the private contact inbox. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Share a product suggestion, report a usability issue, or tell us how to improve Come & Get Me.">
+  <title>Share Feedback — Come & Get Me</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/resource-pages.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/" aria-label="Come & Get Me home"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a><a class="text-link" href="/">Back home <span>↗</span></a></header>
+  <main class="resource-main">
+    <section class="resource-hero">
+      <span class="eyebrow">Account &amp; support</span>
+      <h1>Help us make it<br><em>work better.</em></h1>
+      <p>Helpful feedback tells us which screen you were on, what you expected, and what happened. A few clear details are enough.</p>
+    </section>
+    <section class="resource-section">
+      <h2>Tell us what you noticed</h2>
+      <p>Choose the closest subject and describe the result you expected. Do not include passwords, private messages from another person, payment information, or identity documents.</p>
+      <form class="resource-form" data-contact-form data-contact-kind="feedback" data-page-state-form="feedback" data-page-state-fields="name,email,subject,message">
+        <label>Name <input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Feedback subject
+          <select name="subject" required>
+            <option value="">Choose one</option>
+            <option value="Product suggestion">Product suggestion</option>
+            <option value="Something is not working">Something is not working</option>
+            <option value="Accessibility feedback">Accessibility feedback</option>
+            <option value="Other feedback">Other feedback</option>
+          </select>
+        </label>
+        <label>What should we know? <textarea name="message" maxlength="3000" required></textarea></label>
+        <label class="visually-hidden-field" aria-hidden="true">Leave this field empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="form-message" data-form-status role="status" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">Send feedback <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+  </main>
+  <script src="/assets/js/custom_select.js" defer></script>
+  <script src="/assets/js/contact_forms.js" defer></script>
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

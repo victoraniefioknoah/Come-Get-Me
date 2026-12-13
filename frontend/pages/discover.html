@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Discover — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <nav aria-label="Account navigation"><a class="active" href="/pages/discover.html">Discover</a><a href="/pages/matches.html">Matches</a><a href="/pages/messages.html">Messages</a><a href="/pages/edit_profile.html">Your profile</a><button type="button" class="logout-button" data-logout>Log out</button></nav>
+  </header>
+  <main class="discover-main">
+    <div class="dashboard-heading discover-heading"><span class="eyebrow">A fresh face, a new possibility</span><h1>Someone worth <em>meeting.</em></h1><p>Take a look around. There’s no rush to feel a spark.</p></div>
+    <section class="discover-stage" aria-label="People to discover">
+      <div class="loading-state" data-discover-status role="status">Finding your people…</div>
+      <article class="person-card" data-person-card hidden>
+        <div class="person-photo-wrap"><img class="person-photo" data-person-photo alt=""><span class="person-label">A little introduction</span></div>
+        <div class="person-details">
+          <div class="person-title"><h2><span data-person-name></span><span class="person-age" data-person-age></span></h2><span class="person-location" data-person-city></span></div>
+          <p class="person-bio" data-person-bio></p>
+          <div class="interest-list" data-person-interests></div>
+        </div>
+      </article>
+      <div class="person-actions" data-person-actions role="group" aria-label="Profile actions" hidden>
+        <div class="action-control">
+          <button class="pass-button" type="button" data-action="pass" aria-label="Pass" title="Pass"><span aria-hidden="true">×</span></button>
+          <span class="action-caption">Pass</span>
+        </div>
+        <div class="action-control">
+          <button class="like-button" type="button" data-action="like" aria-label="Like" title="Like"><span aria-hidden="true">♡</span></button>
+          <span class="action-caption">Like</span>
+        </div>
+        <div class="action-control">
+          <button class="super-like-button" type="button" data-action="super_like" aria-label="Super Like" title="Super Like"><span aria-hidden="true">★</span></button>
+          <span class="action-caption">Super Like</span>
+        </div>
+      </div>
+      <aside class="match-notice" data-match-notice role="status" hidden>
+        <p data-match-message></p>
+        <a data-match-link href="/pages/messages.html">Message</a>
+      </aside>
+    </section>
+  </main>
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/profile_views.js" defer></script>
+  <script src="/assets/js/discover.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Administration — Come &amp; Get Me</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body class="admin-shell">
+  <header class="admin-mobile-header">
+    <button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-controls="admin-navigation" aria-label="Open administration menu">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="brand" href="/admin/index.html"><span class="brand-mark">c<span>&amp;</span>g</span><span>come <b>&amp;</b> get me</span></a>
+    <button type="button" class="admin-mobile-logout" data-admin-logout>Sign out</button>
+  </header>
+  <button class="admin-drawer-backdrop" type="button" data-admin-menu-backdrop aria-label="Close administration menu" tabindex="-1" hidden></button>
+  <aside class="admin-sidebar" aria-label="Administration navigation" tabindex="-1">
+    <a class="brand" href="/admin/index.html"><span class="brand-mark">c<span>&amp;</span>g</span><span>come <b>&amp;</b> get me</span></a>
+    <button class="admin-drawer-close" type="button" data-admin-menu-close aria-label="Close administration menu">×</button>
+    <nav class="admin-nav" id="admin-navigation" aria-label="Administration">
+      <button type="button" data-admin-section="dashboard" class="active">Overview</button>
+      <button type="button" data-admin-section="members">Members</button>
+      <button type="button" data-admin-section="content">Posts &amp; comments</button>
+      <button type="button" data-admin-section="relationships">Matches &amp; interests</button>
+      <button type="button" data-admin-section="support">Support</button>
+      <button type="button" data-admin-section="identity">Identity reviews</button>
+      <button type="button" data-admin-section="reports">Safety reports</button>
+      <button type="button" data-admin-section="contactDetections">Contact detections</button>
+      <button type="button" data-admin-section="notifications">Notifications</button>
+      <button type="button" data-admin-section="settings">Platform settings</button>
+      <button type="button" data-admin-section="websiteCopy">Website content</button>
+      <button type="button" data-admin-section="activity">Activity log</button>
+    </nav>
+    <button type="button" class="admin-logout" data-admin-logout>Sign out</button>
+  </aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <span class="eyebrow">Restricted administration</span>
+        <h1 data-admin-title>Platform overview</h1>
+      </div>
+      <a class="button button-outline" href="/">View website</a>
+    </header>
+    <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+
+    <section data-admin-panel="dashboard">
+      <div class="admin-stat-grid" data-admin-stats></div>
+      <section class="admin-card">
+        <h2>Recent administrator activity</h2>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Resource</th></tr></thead><tbody data-admin-recent></tbody></table></div>
+      </section>
+    </section>
+
+    <section data-admin-panel="members" hidden>
+      <div class="admin-toolbar">
+        <input type="search" data-member-search placeholder="Search name or email" aria-label="Search members">
+        <select data-member-status aria-label="Member status"><option value="all">All members</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option><option value="admin">Administrators</option></select>
+      </div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Location</th><th>Verification</th><th>Joined</th><th>Actions</th></tr></thead><tbody data-member-list></tbody></table></div>
+      <div class="admin-pagination" data-member-pagination>
+        <button type="button" class="button button-outline" data-page-previous>Previous</button>
+        <span data-page-label></span>
+        <button type="button" class="button button-outline" data-page-next>Next</button>
+      </div>
+      <div class="admin-detail" data-member-detail hidden></div>
+    </section>
+
+    <section data-admin-panel="content" hidden>
+      <div class="admin-toolbar"><input type="search" data-post-search placeholder="Search post, member, or ID" aria-label="Search posts"><label><input type="checkbox" data-post-deleted> Include deleted</label></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Author</th><th>Post</th><th>Engagement</th><th>Created</th><th>Actions</th></tr></thead><tbody data-post-list></tbody></table></div>
+      <div class="admin-pagination" data-post-pagination>
+        <button type="button" class="button button-outline" data-page-previous>Previous</button>
+        <span data-page-label></span>
+        <button type="button" class="button button-outline" data-page-next>Next</button>
+      </div>
+      <h2>Comments</h2>
+      <div class="admin-toolbar"><input type="search" data-comment-search placeholder="Search comment, member, post, or ID" aria-label="Search comments"><label><input type="checkbox" data-comment-deleted> Include deleted</label></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Author</th><th>Comment</th><th>Post</th><th>Created</th><th>Actions</th></tr></thead><tbody data-comment-list></tbody></table></div>
+      <div class="admin-pagination" data-comment-pagination>
+        <button type="button" class="button button-outline" data-page-previous>Previous</button>
+        <span data-page-label></span>
+        <button type="button" class="button button-outline" data-page-next>Next</button>
+      </div>
+    </section>
+
+    <section data-admin-panel="relationships" hidden>
+      <div class="admin-stat-grid" data-relationship-stats></div>
+      <h2>Matches</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Match</th><th>Members</th><th>Matched</th><th>Safety review</th></tr></thead><tbody data-match-list></tbody></table></div>
+      <div class="admin-pagination" data-match-pagination><button type="button" class="button button-outline" data-page-previous>Previous</button><span data-page-label></span><button type="button" class="button button-outline" data-page-next>Next</button></div>
+      <h2>Likes and interests</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>From</th><th>Action</th><th>To</th><th>Created</th></tr></thead><tbody data-like-list></tbody></table></div>
+      <div class="admin-pagination" data-like-pagination><button type="button" class="button button-outline" data-page-previous>Previous</button><span data-page-label></span><button type="button" class="button button-outline" data-page-next>Next</button></div>
+      <h2>Profile views</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Viewer</th><th>Viewed</th><th>Last viewed</th></tr></thead><tbody data-view-list></tbody></table></div>
+      <div class="admin-pagination" data-view-pagination><button type="button" class="button button-outline" data-page-previous>Previous</button><span data-page-label></span><button type="button" class="button button-outline" data-page-next>Next</button></div>
+    </section>
+
+    <section data-admin-panel="support" hidden>
+      <div class="admin-toolbar"><select data-support-status aria-label="Support status"><option value="all">All submissions</option><option value="new">New</option><option value="reviewed">Reviewed</option></select></div>
+      <div class="admin-card-list" data-support-list></div>
+      <div class="admin-pagination" data-support-pagination>
+        <button type="button" class="button button-outline" data-page-previous>Previous</button>
+        <span data-page-label></span>
+        <button type="button" class="button button-outline" data-page-next>Next</button>
+      </div>
+    </section>
+
+    <section data-admin-panel="identity" hidden>
+      <iframe class="admin-module-frame" title="Identity review console" src="/admin/identity-reviews.html"></iframe>
+    </section>
+
+    <section data-admin-panel="reports" hidden>
+      <iframe class="admin-module-frame" title="Safety report console" src="/admin/reports.html"></iframe>
+    </section>
+
+    <section data-admin-panel="contactDetections" hidden>
+      <iframe class="admin-module-frame" title="Private contact detection log" src="/admin/contact-detections.html"></iframe>
+    </section>
+
+    <section data-admin-panel="notifications" hidden>
+      <form class="admin-card admin-form" data-notification-form>
+        <h2>Create in-app notification</h2>
+        <label>Title<input name="title" required maxlength="120"></label>
+        <label>Message<textarea name="body" required maxlength="1000" rows="4"></textarea></label>
+        <label>Type<select name="type"><option value="announcement">Announcement</option><option value="safety">Safety</option><option value="system">System</option></select></label>
+        <label>Audience<select name="audience" data-notification-audience><option value="all">All members</option><option value="active">Active members</option><option value="selected">Selected member IDs</option></select></label>
+        <label data-selected-recipients hidden>Recipient member IDs<textarea name="recipientUserIds" rows="3" placeholder="One MongoDB member ID per line"></textarea></label>
+        <label>Expiry (optional)<input name="expiresAt" type="datetime-local"></label>
+        <button class="button button-dark" type="submit">Publish notification</button>
+      </form>
+      <section class="admin-card"><h2>Notification history</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Title and content</th><th>Audience / recipient</th><th>Type</th><th>Expiry / read</th><th>Created</th></tr></thead><tbody data-notification-list></tbody></table></div><div class="admin-pagination" data-notification-pagination><button type="button" class="button button-outline" data-page-previous>Previous</button><span data-page-label></span><button type="button" class="button button-outline" data-page-next>Next</button></div></section>
+    </section>
+
+    <section data-admin-panel="settings" hidden>
+      <form class="admin-card admin-form" data-settings-form>
+        <h2>Feature controls</h2>
+        <label><input type="checkbox" name="registrationEnabled"> Allow new registrations</label>
+        <label><input type="checkbox" name="discoveryEnabled"> Allow discovery and profile responses</label>
+        <label><input type="checkbox" name="feedEnabled"> Allow feed access</label>
+        <label><input type="checkbox" name="chatEnabled"> Allow chat access</label>
+        <label><input type="checkbox" name="soundEffectsEnabled"> Enable sound effects for everyone</label>
+        <label><input type="checkbox" name="showPhotoNavigationToMembers"> Show photo-step Back and Continue controls to members</label>
+        <p>When turned off, these controls stay hidden from members. Administrators always keep access to them.</p>
+        <label>Maintenance message<textarea name="maintenanceMessage" maxlength="500" rows="3"></textarea></label>
+        <button class="button button-dark" type="submit">Save platform settings</button>
+      </form>
+    </section>
+
+    <section data-admin-panel="websiteCopy" hidden>
+      <form class="admin-card admin-copy-editor" data-website-copy-form>
+        <h2>Edit website text</h2>
+        <p>Changes apply to public pages. Edit text only; images, links, layout, and functionality stay the same. Identical wording is shared wherever it appears.</p>
+        <div class="admin-toolbar">
+          <input type="search" data-website-copy-search placeholder="Search pages and text" aria-label="Search pages and text">
+          <button type="button" class="button button-outline" data-website-copy-reset-all>Reset visible text</button>
+        </div>
+        <div class="admin-copy-fields" data-website-copy-fields></div>
+        <p class="admin-copy-status" data-website-copy-status role="status" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">Save website text</button>
+      </form>
+    </section>
+
+    <section data-admin-panel="activity" hidden>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Resource</th><th>IP</th><th>Details</th></tr></thead><tbody data-activity-list></tbody></table></div>
+      <div class="admin-pagination" data-activity-pagination><button type="button" class="button button-outline" data-page-previous>Previous</button><span data-page-label></span><button type="button" class="button button-outline" data-page-next>Next</button></div>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/website_copy_core.js" defer></script>
+  <script src="/assets/js/admin_dashboard.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- Keeps member navigation focused on real discovery, community, messaging, and account features. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Meet Me — Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
+  <link rel="stylesheet" href="/assets/css/sections.css?v=30">
+  <link rel="stylesheet" href="/assets/css/six_digit_code.css">
+</head>
+<body class="app-shell">
+  <header class="app-header">
+    <a class="brand app-brand" href="/" aria-label="Come & Get Me home">
+      <span class="brand-mark" aria-hidden="true">c<span>&amp;</span>g</span>
+      <span>come <b>&amp;</b> get me</span>
+    </a>
+    <div class="app-header-context">
+      <button class="app-back-button" type="button" data-profile-back hidden aria-label="Back to the app">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M9 12h11"></path></svg>
+      </button>
+      <h1 class="app-header-title" data-app-header-title hidden>Explore</h1>
+    </div>
+
+    <nav class="primary-navigation" aria-label="Primary sections">
+      <a class="section-link" href="/pages/app.html?section=meet_me" data-section="meet_me">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>Meet Me</span>
+      </a>
+      <a class="section-link" href="/pages/app.html?section=feed" data-section="feed">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+        <span>Feed</span>
+      </a>
+      <a class="section-link" href="/pages/app.html?section=explore" data-section="explore">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2.4 4.6-4.6 2.4 2.4-4.6 4.6-2.4Z"></path></svg>
+        <span>Explore</span>
+      </a>
+      <a class="section-link" href="/pages/app.html?section=interest" data-section="interest">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"></path></svg>
+        <span>Interest</span>
+      </a>
+      <a class="section-link" href="/pages/app.html?section=chat" data-section="chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H6l-3 2 1-4.2a8 8 0 1 1 16.5-5.8Z"></path><circle cx="8.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="12.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="16.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+        <span>Chat</span>
+      </a>
+    </nav>
+
+    <div class="app-header-actions">
+      <button class="app-settings-button app-boost-button" type="button" data-app-boost aria-label="Boost, not available yet" title="Boost is not available yet" disabled hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg>
+      </button>
+      <button class="app-settings-button" type="button" data-notification-toggle aria-label="Open notifications" aria-controls="notification-section">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+        <span class="notification-dot" data-notification-dot hidden></span>
+      </button>
+      <button class="app-settings-button app-account-toggle" type="button" data-profile-view aria-label="Open my profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path><circle cx="12" cy="12" r="10"></circle></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="app-section" data-app-section aria-labelledby="section-heading">
+      <div class="app-heading">
+        <span class="eyebrow">A little more connection</span>
+        <h1 id="section-heading" data-section-title>Meet Me</h1>
+        <p data-section-description>Start with a genuine hello and see where a connection can lead.</p>
+      </div>
+      <section class="meet-me-section" data-meet-me-section aria-label="Meet Me profiles">
+        <div class="discover-stage" aria-label="People to meet">
+          <div class="loading-state" data-discover-status role="status">Finding your people…</div>
+          <article class="person-card" data-person-card hidden>
+            <div class="person-photo-wrap">
+              <img class="person-photo" data-person-photo alt="">
+              <button class="person-photo-profile-open" type="button" data-person-profile-open aria-label="View full profile"></button>
+              <span class="person-label">A little introduction</span>
+            </div>
+            <div class="person-details">
+              <div class="person-title">
+                <h2><span data-person-name></span><span class="person-age" data-person-age></span></h2>
+                <span class="person-location" data-person-city></span>
+              </div>
+              <p class="person-bio" data-person-bio></p>
+              <div class="interest-list" data-person-interests></div>
+            </div>
+            <div class="person-actions" data-person-actions role="group" aria-label="Profile actions" hidden>
+              <div class="action-control">
+                <button class="undo-button" type="button" data-action="undo" aria-label="Undo last pass" title="Undo last pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v5h5"></path><path d="M3.8 11.5A8.5 8.5 0 1 1 6 17.7"></path></svg></button>
+                <span class="action-caption">Undo</span>
+              </div>
+              <div class="action-control">
+                <button class="pass-button" type="button" data-action="pass" aria-label="Pass" title="Pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"></path></svg></button>
+                <span class="action-caption">Pass</span>
+              </div>
+              <div class="action-control">
+                <button class="super-like-button" type="button" data-action="super_like" aria-label="Super Like" title="Super Like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.9-5.4 2.9 1-6-4.4-4.3 6.1-.9L12 3Z"></path></svg></button>
+                <span class="action-caption">Super Like</span>
+              </div>
+              <div class="action-control">
+                <button class="like-button" type="button" data-action="like" aria-label="Like" title="Like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"></path></svg></button>
+                <span class="action-caption">Like</span>
+              </div>
+            </div>
+          </article>
+          <aside class="match-notice" data-match-notice role="status" hidden>
+            <p data-match-message></p>
+            <a data-match-link href="/pages/app.html?section=chat">Message</a>
+          </aside>
+        </div>
+      </section>
+      <section class="feed-section" data-feed-section aria-label="Community feed" hidden>
+        <form class="feed-composer" data-feed-create data-page-state-form="feed-post" data-page-state-fields="content">
+          <div class="feed-composer-top">
+            <div class="feed-composer-field">
+              <label class="feed-sr-only" for="feed-post-content">Share a little moment</label>
+              <textarea id="feed-post-content" name="content" maxlength="1000" rows="2" placeholder="Share a little moment..."></textarea>
+            </div>
+          </div>
+          <div class="feed-compose-preview" data-create-preview hidden>
+            <div class="feed-compose-preview-images" data-create-preview-images aria-label="Selected photos"></div>
+          </div>
+          <div class="feed-composer-actions">
+            <div class="feed-composer-tools">
+              <label class="feed-photo-picker" for="feed-post-images">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+                Add photos
+              </label>
+              <input class="feed-sr-only" id="feed-post-images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+              <label class="feed-sr-only" for="feed-post-audience">Post audience</label>
+              <select class="feed-audience" id="feed-post-audience" name="audience" aria-label="Post audience">
+                <option value="all">◎ Everyone</option>
+                <option value="matches">♡ Matches</option>
+                <option value="private">♙ Only me</option>
+              </select>
+            </div>
+            <button class="feed-primary-button" type="submit" disabled>Post</button>
+          </div>
+        </form>
+
+        <div class="feed-toolbar" role="tablist" aria-label="Feed order">
+          <div class="feed-tabs">
+            <button class="feed-tab is-active" type="button" role="tab" aria-selected="true" data-feed-mode="for-you">For you</button>
+            <button class="feed-tab" type="button" role="tab" aria-selected="false" data-feed-mode="recent">Recent</button>
+          </div>
+          <span class="feed-sort-label" data-feed-sort-label>Picked for you</span>
+        </div>
+        <p class="feed-status" data-feed-status role="status" aria-live="polite"></p>
+        <div class="feed-post-list" data-feed-posts aria-live="polite"></div>
+        <button class="feed-load-more" type="button" data-feed-load-more hidden>Load more</button>
+
+        <dialog class="feed-dialog" data-feed-edit-dialog aria-labelledby="feed-edit-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">Your post</span>
+              <h2 id="feed-edit-title">Make an edit</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close edit post">×</button>
+          </div>
+          <form data-feed-edit-form>
+            <label class="feed-sr-only" for="feed-edit-content">Post text</label>
+            <textarea id="feed-edit-content" name="content" maxlength="1000" rows="4" placeholder="Share a little moment..."></textarea>
+            <div class="feed-edit-preview-gallery" data-edit-preview-gallery aria-label="Current post photos"></div>
+            <label class="feed-photo-picker feed-edit-picker" for="feed-edit-images">Replace photos (up to 5)</label>
+            <input class="feed-sr-only" id="feed-edit-images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+            <label class="feed-remove-image" data-remove-image-control hidden>
+              <input type="checkbox" name="removeImage">
+              Remove the current photos
+            </label>
+            <p class="feed-modal-status" data-edit-status role="status"></p>
+            <button class="feed-primary-button" type="submit">Save changes</button>
+          </form>
+        </dialog>
+
+        <dialog class="feed-dialog" data-feed-delete-dialog aria-labelledby="feed-delete-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">A quick check</span>
+              <h2 id="feed-delete-title">Remove this post?</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close delete post">×</button>
+          </div>
+          <p>This post and its comments will be removed from the feed.</p>
+          <p class="feed-modal-status" data-delete-status role="status"></p>
+          <div class="feed-dialog-actions">
+            <button class="feed-quiet-button" type="button" data-feed-dialog-cancel>Keep post</button>
+            <button class="feed-danger-button" type="button" data-confirm-delete>Remove post</button>
+          </div>
+        </dialog>
+
+        <dialog class="feed-dialog" data-feed-report-dialog aria-labelledby="feed-report-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">Help keep the space kind</span>
+              <h2 id="feed-report-title">Report this post</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close report form">×</button>
+          </div>
+          <form data-feed-report-form>
+            <label>What is the concern?
+              <select name="reason" required>
+                <option value="">Choose a reason</option>
+                <option value="sexual_content">Pornography or unsolicited nude images</option>
+                <option value="sexual_harassment">Sexual harassment or unwanted sexual messages</option>
+                <option value="bullying">Bullying or insults</option>
+                <option value="threats">Threats</option>
+                <option value="scam_impersonation">Scam, impersonation, or fake profile</option>
+                <option value="spam">Spam or suspicious activity</option>
+                <option value="other">Other community-guidelines concern</option>
+              </select>
+            </label>
+            <label>Anything else we should know? <span>Optional</span>
+              <textarea name="details" maxlength="500" rows="3" placeholder="Add a little context"></textarea>
+            </label>
+            <p class="feed-modal-status" data-report-status role="status"></p>
+            <button class="feed-primary-button" type="submit">Send report</button>
+          </form>
+        </dialog>
+
+        <dialog class="feed-dialog" data-feed-block-dialog aria-labelledby="feed-block-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">Your space, your choice</span>
+              <h2 id="feed-block-title">Block this account?</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close block confirmation">×</button>
+          </div>
+          <p data-block-copy>Their posts and interactions will be hidden from your feed.</p>
+          <p class="feed-modal-status" data-block-status role="status"></p>
+          <div class="feed-dialog-actions">
+            <button class="feed-quiet-button" type="button" data-feed-dialog-cancel>Cancel</button>
+            <button class="feed-danger-button" type="button" data-confirm-block>Block account</button>
+          </div>
+        </dialog>
+
+        <dialog class="feed-dialog feed-comments-dialog" data-feed-comments-dialog aria-labelledby="feed-comments-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">Keep the conversation thoughtful</span>
+              <h2 id="feed-comments-title" data-feed-comments-title>Comments</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close comments">×</button>
+          </div>
+          <p class="feed-modal-status" data-comments-status role="status"></p>
+          <div class="feed-comment-list" data-feed-comments></div>
+          <button class="feed-quiet-button feed-comments-more" type="button" data-comments-more hidden>Load more comments</button>
+          <form class="feed-comment-form" data-feed-comment-form>
+            <label class="feed-sr-only" for="feed-comment-content">Write a comment</label>
+            <textarea id="feed-comment-content" name="content" maxlength="500" rows="2" placeholder="Add a kind thought..." required></textarea>
+            <button class="feed-primary-button" type="submit">Comment</button>
+          </form>
+        </dialog>
+        <dialog class="feed-dialog feed-photo-dialog" data-feed-image-dialog aria-labelledby="feed-image-title">
+          <div class="feed-dialog-heading">
+            <h2 id="feed-image-title">Post photo</h2>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close photo">×</button>
+          </div>
+          <img class="feed-photo-full" data-feed-full-image alt="">
+        </dialog>
+      </section>
+      <section class="explore-section" data-explore-section aria-label="Explore profiles" hidden>
+        <aside class="explore-promo" aria-label="Explore tips">
+          <span class="explore-promo-icon" aria-hidden="true">✦</span>
+          <p>Want more messages?<small>Find new people and connections that feel right for you.</small></p>
+          <button class="explore-promo-button" type="button" data-refine-open>Refine search</button>
+        </aside>
+
+        <form class="explore-search-form" data-explore-search>
+          <label class="sr-only" for="explore-search-input">Search profiles by name or interests</label>
+          <input id="explore-search-input" type="search" name="q" maxlength="80" placeholder="Search names, interests, or any city">
+          <button class="explore-search-button" type="submit">Search</button>
+          <button class="explore-refine-button" type="button" data-refine-open>Refine</button>
+        </form>
+
+        <p class="explore-status" data-explore-status role="status" aria-live="polite"></p>
+
+        <section class="explore-group" aria-labelledby="explore-search-heading">
+          <div class="explore-group-heading">
+            <div>
+              <h2 id="explore-search-heading">Search</h2>
+            </div>
+            <button class="explore-load-more" type="button" data-load-more="search" hidden>Load more</button>
+          </div>
+          <p class="explore-group-status" data-section-status="search" role="status"></p>
+          <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="search" data-page-scroll="explore-search"></div>
+        </section>
+
+        <section class="explore-group" aria-labelledby="explore-nearby-heading">
+          <div class="explore-group-heading">
+            <div>
+              <h2 id="explore-nearby-heading">Nearby</h2>
+            </div>
+            <button class="explore-load-more" type="button" data-load-more="nearby" hidden>Load more</button>
+          </div>
+          <p class="explore-group-status" data-section-status="nearby" role="status"></p>
+          <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="nearby" data-page-scroll="explore-nearby"></div>
+        </section>
+
+        <section class="explore-group" aria-labelledby="explore-recommended-heading">
+          <div class="explore-group-heading">
+            <div>
+              <h2 id="explore-recommended-heading">Recommended for you</h2>
+            </div>
+            <button class="explore-load-more" type="button" data-load-more="recommended" hidden>Load more</button>
+          </div>
+          <p class="explore-group-status" data-section-status="recommended" role="status"></p>
+          <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="recommended" data-page-scroll="explore-recommended"></div>
+        </section>
+
+        <section class="explore-group" aria-labelledby="explore-liked-heading">
+          <div class="explore-group-heading">
+            <div>
+              <h2 id="explore-liked-heading">Who I’ve Liked</h2>
+            </div>
+            <button class="explore-load-more" type="button" data-load-more="liked" hidden>Load more</button>
+          </div>
+          <p class="explore-group-status" data-section-status="liked" role="status"></p>
+          <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="liked" data-page-scroll="explore-liked"></div>
+        </section>
+
+        <section class="explore-group" aria-labelledby="explore-new-members-heading">
+          <div class="explore-group-heading">
+            <div>
+              <h2 id="explore-new-members-heading">New Members</h2>
+            </div>
+            <button class="explore-load-more" type="button" data-load-more="new_members" hidden>Load more</button>
+          </div>
+          <p class="explore-group-status" data-section-status="new_members" role="status"></p>
+          <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="new_members" data-page-scroll="explore-new-members"></div>
+        </section>
+
+        <dialog class="explore-dialog explore-refine-dialog" data-refine-dialog aria-labelledby="explore-refine-title">
+          <div class="explore-dialog-heading">
+            <div>
+              <span class="eyebrow">Make it yours</span>
+              <h2 id="explore-refine-title">Refine your search</h2>
+            </div>
+            <button class="explore-dialog-close" type="button" data-refine-close aria-label="Close filters">×</button>
+          </div>
+          <form class="explore-filter-form" data-explore-filter-form>
+            <div class="explore-filter-row">
+              <label>Minimum age
+                <input type="number" name="minAge" min="18" max="100" value="18" required>
+              </label>
+              <label>Maximum age
+                <input type="number" name="maxAge" min="18" max="100" value="100" required>
+              </label>
+            </div>
+            <label>Gender
+              <input type="text" name="gender" maxlength="40" placeholder="Any gender (e.g. Woman, Man, Non-binary)">
+            </label>
+            <label>Interests
+              <input type="text" name="interests" maxlength="300" placeholder="For example: hiking, music">
+            </label>
+            <label>Location
+              <input type="text" name="location" maxlength="100" placeholder="Any city, state, or country">
+            </label>
+            <p class="explore-filter-error" data-filter-error role="alert"></p>
+            <div class="explore-dialog-actions">
+              <button class="explore-clear-filters" type="button" data-clear-filters>Clear filters</button>
+              <button class="explore-search-button" type="submit">Apply filters</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog class="explore-dialog explore-profile-dialog" data-profile-dialog aria-labelledby="explore-profile-name">
+          <div class="explore-dialog-heading">
+            <span class="eyebrow">A little introduction</span>
+            <button class="explore-dialog-close" type="button" data-profile-close aria-label="Close profile">×</button>
+          </div>
+          <button class="explore-dialog-photo-button" type="button" data-dialog-photo-open hidden aria-label="View photos full size">
+            <img class="explore-dialog-photo" data-dialog-photo alt="">
+          </button>
+          <div class="explore-dialog-profile-copy">
+            <h2 id="explore-profile-name" data-dialog-name></h2>
+            <p data-dialog-location></p>
+            <p data-dialog-income hidden></p>
+            <p data-dialog-bio></p>
+            <div class="interest-list" data-dialog-interests></div>
+            <p class="explore-dialog-liked" data-dialog-liked hidden>You’ve already liked this person.</p>
+            <button class="explore-search-button" type="button" data-like-profile data-dialog-like>♡ Like</button>
+          </div>
+        </dialog>
+      </section>
+      <section class="interest-section" data-interest-section aria-labelledby="section-heading" hidden>
+        <div class="interest-controls">
+          <div class="interest-type-control" data-interest-type-control role="group" aria-label="People who viewed or liked your profile">
+            <button type="button" data-interest-type="views" aria-pressed="true">Viewed Me</button>
+            <button type="button" data-interest-type="likes" aria-pressed="false">Liked Me</button>
+          </div>
+        </div>
+        <p class="interest-status" data-interest-status-message role="status" aria-live="polite"></p>
+        <p class="interest-notice" data-interest-notice role="status" aria-live="polite"></p>
+        <div class="interest-grid" data-interest-list aria-live="polite"></div>
+        <button class="interest-load-more" type="button" data-interest-load-more hidden>Load more</button>
+
+        <dialog class="interest-dialog" data-interest-profile-dialog aria-labelledby="interest-profile-name">
+          <div class="interest-dialog-heading">
+            <span class="eyebrow">A little introduction</span>
+            <button class="interest-dialog-close" type="button" data-interest-profile-close aria-label="Close profile">×</button>
+          </div>
+          <button class="interest-dialog-photo-button" type="button" data-interest-profile-photo-open hidden aria-label="View photos full size">
+            <img class="interest-dialog-photo" data-interest-profile-photo alt="">
+          </button>
+          <h2 id="interest-profile-name" data-interest-profile-name></h2>
+          <p class="interest-dialog-location" data-interest-profile-location></p>
+          <p class="interest-dialog-income" data-interest-profile-income hidden></p>
+          <p class="interest-dialog-bio" data-interest-profile-bio></p>
+          <div class="interest-tags" data-interest-profile-tags></div>
+        </dialog>
+      </section>
+      <section class="chat-section" data-chat-section aria-label="Messages" hidden>
+        <h2 class="chat-mutual-heading">Mutual matches</h2>
+        <aside class="chat-promo" aria-label="Meet more people">
+          <span class="chat-promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg></span>
+          <p>Want to get more matches?<small>Like people and let a new connection begin.</small></p>
+          <button class="chat-promo-button" type="button" disabled title="Boost is not available yet" aria-label="Boost, not available yet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg>
+            <span>Boost</span>
+          </button>
+        </aside>
+        <div class="chat-tabs" role="tablist" aria-label="Message views">
+          <button type="button" role="tab" id="chat-conversations-tab" aria-selected="true" aria-controls="chat-view" data-chat-tab="conversations">Conversations</button>
+          <button type="button" role="tab" id="chat-sent-tab" aria-selected="false" aria-controls="chat-view" data-chat-tab="sent">Sent messages</button>
+        </div>
+        <section class="chat-view" id="chat-view" role="tabpanel" aria-labelledby="chat-conversations-tab">
+          <article class="chat-empty-state" data-chat-empty hidden>
+            <svg class="chat-empty-art" viewBox="0 0 120 100" aria-hidden="true">
+              <path d="m17 47 86-31-26 68-16-30-44-7Z"></path>
+              <path d="m61 54 42-38"></path>
+            </svg>
+            <h2 data-chat-empty-title>No new messages</h2>
+            <p data-chat-empty-copy>Meet someone new and your conversations will appear here.</p>
+            <a class="chat-empty-action" href="/pages/app.html?section=meet_me">Meet new people</a>
+          </article>
+          <div class="chat-layout" data-chat-layout hidden>
+            <aside class="conversation-list" aria-label="Your matches">
+              <div class="conversation-list-heading">
+                <h2>Conversations</h2>
+                <label class="conversation-search">
+                  <span class="sr-only">Search conversations</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                  <input id="app-conversation-search" type="search" data-conversation-search placeholder="Search conversations…" autocomplete="off">
+                </label>
+                <button class="conversation-search-toggle" type="button" data-conversation-search-toggle aria-label="Search conversations" aria-expanded="false" aria-controls="app-conversation-search" hidden>
+                  <svg class="conversation-search-open-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                  <svg class="conversation-search-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+                </button>
+              </div>
+              <div data-conversation-list data-page-scroll="app-conversation-list"><p class="loading-state">Loading your matches…</p></div>
+            </aside>
+            <section class="conversation-panel" aria-label="Conversation">
+              <div class="conversation-placeholder" data-chat-placeholder><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H6l-3 2 1-4.2a8 8 0 1 1 16.5-5.8Z"></path><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"></path></svg><p>Choose a match to start a conversation.</p></div>
+              <div class="active-conversation" data-active-conversation hidden>
+                <header class="chat-header">
+                  <button class="chat-back-button" type="button" data-chat-back aria-label="Back to conversations" title="Back to conversations">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                  </button>
+                  <img data-chat-photo alt="">
+                  <div class="chat-person"><h2 data-chat-name></h2><span data-presence-status>Offline</span></div>
+                  <div class="chat-header-actions">
+                    <button class="chat-header-icon" type="button" data-start-video-call aria-label="Start video call" title="Video call">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"></rect><path d="m15 10 6-3v10l-6-3"></path></svg>
+                    </button>
+                    <button class="chat-header-icon" type="button" data-start-audio-call aria-label="Start audio call" title="Audio call">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-8-8l2-2-1-5Z"></path></svg>
+                    </button>
+                    <div class="chat-more-wrap">
+                      <button class="chat-header-icon" type="button" data-chat-more-toggle aria-label="More conversation options" title="More options" aria-expanded="false" aria-controls="app-chat-more-menu">
+                        <svg class="chat-more-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="19" r="1.5"></circle></svg>
+                      </button>
+                      <div class="chat-more-menu" id="app-chat-more-menu" data-chat-more-menu hidden>
+                        <button type="button" data-chat-view-profile><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg><span>View profile</span></button>
+                        <button type="button" data-chat-mute><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-11.8-1.5M6 9v4l-2 3h16l-2-3v-2"></path><path d="m3 3 18 18"></path></svg><span>Mute notifications</span></button>
+                        <button type="button" data-chat-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><span>Search conversation</span></button>
+                        <button type="button" data-chat-clear><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path></svg><span>Clear chat</span></button>
+                        <button type="button" data-chat-delete><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="m10 11 4 5m0-5-4 5"></path></svg><span>Delete conversation</span></button>
+                        <button type="button" data-report-user><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 21H2L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg><span>Report</span></button>
+                        <button type="button" data-block-user><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m6 6 12 12"></path></svg><span>Block</span></button>
+                        <p class="chat-presence-notice">Your matches can see when you're online and when you were last active, so they know when you may be available.</p>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+                <div class="chat-messages" data-chat-messages data-page-scroll="app-chat-messages" aria-live="polite"></div>
+                <p class="chat-typing" data-typing-status role="status" aria-live="polite" hidden></p>
+                <div class="chat-attachment-status" data-attachment-status role="status" aria-live="polite"></div>
+                <progress class="chat-upload-progress" data-upload-progress max="100" value="0" hidden></progress>
+                <section class="chat-image-preview" data-image-preview aria-label="Attachment preview" hidden>
+                  <div class="chat-image-preview-gallery" data-image-preview-gallery aria-label="Selected photos" hidden></div>
+                  <video data-image-preview-video controls playsinline preload="metadata" aria-label="Preview of the video you selected" hidden></video>
+                  <div class="chat-image-preview-copy">
+                    <p data-image-preview-status role="status" aria-live="polite"></p>
+                    <div class="chat-image-preview-actions">
+                      <button type="button" data-cancel-image>Cancel</button>
+                      <button type="button" data-send-image>Send photo</button>
+                    </div>
+                  </div>
+                </section>
+                <form class="chat-form" data-chat-form>
+                  <label class="sr-only" for="app-message-body">Write a message or letter</label>
+                  <input data-chat-media-input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple hidden>
+                  <div class="chat-composer-input">
+                    <button class="chat-composer-tool" type="button" data-pick-image aria-label="Add a photo or video" title="Add a photo or video">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+                    </button>
+                    <textarea id="app-message-body" name="body" maxlength="10000" rows="1" placeholder="Write something kind…"></textarea>
+                    <div class="chat-composer-tools">
+                      <button class="chat-composer-tool" type="button" data-record-voice aria-label="Record voice note" title="Record voice note" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="chat-voice-recording" data-voice-recording hidden>
+                    <button class="chat-voice-recording-action" type="button" data-record-cancel aria-label="Discard recording" title="Discard recording">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="M10 11v5m4-5v5"></path></svg>
+                    </button>
+                    <span class="chat-recording-indicator" aria-hidden="true"></span>
+                    <span class="chat-recording-time" data-record-timer>0:00</span>
+                    <div class="chat-recording-waveform" data-recording-waveform aria-hidden="true"></div>
+                    <button class="chat-voice-recording-action" type="button" data-record-pause aria-label="Pause recording" title="Pause recording">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"></path></svg>
+                    </button>
+                    <button class="chat-voice-send" type="button" data-record-send aria-label="Send voice note" title="Send voice note">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 16-7-6 16-3-7-7-2Z"></path><path d="m11 13 9-9"></path></svg>
+                    </button>
+                  </div>
+                  <button class="chat-send-button" type="submit" aria-label="Send message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-7 18-3-7-8-3Z"></path><path d="m11 14 10-11"></path></svg></button>
+                </form>
+                <p class="chat-feedback" data-chat-feedback aria-live="polite"></p>
+                <dialog class="chat-report-dialog" data-report-dialog aria-labelledby="app-message-report-title">
+                  <form data-report-form>
+                    <h2 id="app-message-report-title">Send a safety report</h2>
+                    <p data-report-context></p>
+                    <label>Reason
+                      <select name="reason" required>
+                        <option value="">Choose a reason</option>
+                        <option value="sexual_content">Pornography or unsolicited nude images</option>
+                        <option value="sexual_harassment">Sexual harassment or unwanted sexual messages</option>
+                        <option value="bullying">Bullying or insults</option>
+                        <option value="threats">Threats</option>
+                        <option value="scam_impersonation">Scam, impersonation, or fake profile</option>
+                        <option value="spam">Spam or suspicious activity</option>
+                        <option value="other">Other community-guidelines concern</option>
+                      </select>
+                    </label>
+                    <label>Details (optional)
+                      <textarea name="details" maxlength="500" rows="4"></textarea>
+                    </label>
+                    <p data-report-status role="status" aria-live="polite"></p>
+                    <div><button type="button" data-close-report>Cancel</button><button type="submit">Report</button></div>
+                  </form>
+                </dialog>
+                <dialog class="chat-call-dialog" data-call-dialog aria-labelledby="app-chat-call-title">
+                  <h2 id="app-chat-call-title" data-call-title>Call</h2>
+                  <p data-call-status role="status" aria-live="polite">Ready</p>
+                  <div class="chat-call-videos">
+                    <video data-remote-video autoplay playsinline></video>
+                    <video data-local-video autoplay muted playsinline></video>
+                  </div>
+                  <audio data-remote-audio autoplay></audio>
+                  <div class="chat-call-controls">
+                    <button type="button" data-call-accept hidden>Accept</button>
+                    <button type="button" data-call-decline hidden>Decline</button>
+                    <button type="button" data-call-mute hidden>Mute</button>
+                    <button type="button" data-call-camera hidden>Turn camera off</button>
+                    <button type="button" data-call-switch-camera hidden>Switch camera</button>
+                    <button type="button" data-call-end hidden>End call</button>
+                    <button type="button" data-call-close>Close</button>
+                  </div>
+                </dialog>
+              </div>
+            </section>
+          </div>
+        </section>
+      </section>
+      <section class="notification-section" id="notification-section" data-notification-section aria-labelledby="section-heading" hidden>
+        <p class="notification-status" data-notification-status role="status" aria-live="polite">Loading notifications…</p>
+        <div class="notification-list" data-notification-list aria-live="polite"></div>
+      </section>
+      <section class="profile-overview" data-profile-section aria-labelledby="profile-view-title" hidden>
+        <h1 class="sr-only" id="profile-view-title">Profile</h1>
+        <nav class="profile-view-tabs" role="tablist" aria-label="Profile">
+          <button type="button" role="tab" id="profile-edit-tab" aria-controls="profile-edit-panel" aria-selected="true" data-profile-tab="edit">Edit profile</button>
+          <button type="button" role="tab" id="profile-preview-tab" aria-controls="profile-preview-panel" aria-selected="false" tabindex="-1" data-profile-tab="preview">View profile</button>
+        </nav>
+        <section class="profile-overview-panel" id="profile-edit-panel" role="tabpanel" aria-labelledby="profile-edit-tab" data-profile-edit-panel>
+          <div class="profile-mobile-home">
+            <header class="profile-mobile-identity">
+              <img class="profile-mobile-photo" data-profile-home-photo src="/assets/images/profile_placeholder.svg" alt="Add a profile photo">
+              <h2 data-profile-home-name>My Profile</h2>
+              <span class="profile-verification" data-profile-home-verification hidden>Selfie-verified</span>
+            </header>
+            <nav class="profile-quick-links" aria-label="Profile shortcuts">
+              <a href="/pages/edit_profile.html">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.4-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.4 16 4 20Z"></path></svg>
+                <span>Edit profile</span>
+                <svg class="profile-quick-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+              </a>
+              <button type="button" data-profile-home-add-photos>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"></rect><circle cx="12" cy="12.5" r="3.5"></circle><path d="M8 5 9.5 3h5L16 5"></path></svg>
+                <span>Add photos</span>
+                <svg class="profile-quick-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+            </nav>
+          </div>
+          <div class="profile-dynamic-content" data-profile-edit-content></div>
+          <button class="profile-edit-all" type="button" data-profile-add-photo hidden>Add a photo</button>
+          <a class="profile-edit-all" href="/pages/edit_profile.html">Edit profile answers</a>
+          <div class="profile-account-panel">
+            <h2>My Account</h2>
+            <div class="profile-home-benefits" aria-label="Membership features">
+              <button type="button" disabled title="Boost is not available yet" aria-label="Boost, not available yet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg>
+                <span><strong>Boost</strong><b>Get more</b></span>
+                <svg class="profile-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+              <button type="button" disabled title="First Contact is not available yet" aria-label="First Contact, not available yet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
+                <span><strong>First Contact</strong><b>Get more</b></span>
+                <svg class="profile-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+              <button type="button" disabled title="Super Like is not available yet" aria-label="Super Like, not available yet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.4-8-10a4.2 4.2 0 0 1 8-1.6A4.2 4.2 0 0 1 20 10c0 5.6-8 10-8 10Z"></path><path d="M12 9v6m-3-3h6"></path></svg>
+                <span><strong>Super Like</strong><b>Get more</b></span>
+                <svg class="profile-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+            </div>
+            <div class="profile-home-upgrade">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.3 6.7L21 11l-6.7 2.3L12 20l-2.3-6.7L3 11l6.7-2.3L12 2Z"></path><path d="m19 15 1.2 3.1L23 19l-2.8 1-1.2 3-1.1-3-2.9-1 2.9-.9L19 15Z"></path></svg>
+              <span>Unlock premium features.</span>
+              <button type="button" disabled title="Purchases are not available yet">Upgrade</button>
+            </div>
+            <nav class="profile-settings-list" aria-label="Profile settings">
+              <a href="/pages/app.html?section=meet_me&amp;view=account" data-account-view><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path><circle cx="12" cy="12" r="10"></circle></svg></span><span>Manage account</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+              <a href="/pages/app.html?section=meet_me&amp;view=preferences" data-preferences-view><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2"></circle><circle cx="16" cy="12" r="2"></circle><circle cx="10" cy="18" r="2"></circle></svg></span><span>Preferences</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+              <a href="/pages/safety-privacy.html"><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"></path><path d="m8.5 12 2.2 2.2 4.8-4.8"></path></svg></span><span>Safety center</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+              <a href="/pages/account-help.html"><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 3v3m9 6h-3M12 21v-3M3 12h3"></path></svg></span><span>Help</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </nav>
+            <p class="profile-overview-status" data-profile-status role="status" aria-live="polite"></p>
+            <button class="profile-logout" type="button" data-profile-logout>Log out</button>
+          </div>
+        </section>
+        <section class="profile-overview-panel profile-preview-panel" id="profile-preview-panel" role="tabpanel" aria-labelledby="profile-preview-tab" data-profile-preview-panel hidden>
+          <p class="profile-overview-status" data-public-profile-status role="status" aria-live="polite" hidden></p>
+        </section>
+      </section>
+      <dialog class="profile-photo-manager-dialog" data-profile-photo-manager aria-labelledby="profile-photo-manager-title">
+        <div class="profile-photo-manager-heading">
+          <div>
+            <h2 id="profile-photo-manager-title">Manage your photos</h2>
+            <p>Select photos from your device, then remove any you don’t want with ×.</p>
+          </div>
+          <button class="profile-photo-manager-close" type="button" data-photo-manager-close aria-label="Close photo manager">×</button>
+        </div>
+        <h3 data-photo-manager-saved-heading>Your photos</h3>
+        <div class="profile-photo-manager-grid" data-photo-manager-saved aria-label="Current profile photos"></div>
+        <p class="profile-photo-manager-empty" data-photo-manager-empty hidden>You haven’t added a photo yet.</p>
+        <h3 data-photo-manager-pending-heading hidden>Selected to add</h3>
+        <div class="profile-photo-manager-grid" data-photo-manager-pending aria-label="Photos selected to add"></div>
+        <input class="profile-photo-manager-input" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-manager-input hidden>
+        <p class="profile-photo-manager-limit" data-photo-manager-limit></p>
+        <p class="profile-photo-manager-status" data-photo-manager-status role="status" aria-live="polite"></p>
+        <div class="profile-photo-manager-actions">
+          <button class="profile-photo-manager-choose" type="button" data-photo-manager-choose>Choose photos</button>
+          <button class="profile-photo-manager-save" type="button" data-photo-manager-save disabled>Add selected photos</button>
+        </div>
+      </dialog>
+      <section class="manage-account-section" data-account-section aria-labelledby="manage-account-heading" hidden>
+        <section class="account-settings-group" aria-labelledby="membership-heading">
+          <h2 id="membership-heading">Membership</h2>
+          <div class="account-settings-list">
+            <div class="account-settings-row account-membership-row">
+              <span class="account-settings-icon" aria-hidden="true">✳</span>
+              <span class="account-settings-copy"><strong>Account type</strong><small data-account-plan>Loading…</small></span>
+              <button class="account-upgrade-button" type="button" disabled title="Purchases are not available yet">Upgrade</button>
+            </div>
+            <div class="account-settings-row account-settings-row--unavailable">
+              <span class="account-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg></span>
+              <span class="account-settings-copy"><strong>Boost</strong><small>Not available yet</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </div>
+            <div class="account-settings-row account-settings-row--unavailable">
+              <span class="account-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></span>
+              <span class="account-settings-copy"><strong>First Contact</strong><small data-first-contact-status>Premium benefit</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </div>
+            <div class="account-settings-row account-settings-row--unavailable">
+              <span class="account-settings-icon" aria-hidden="true">♡</span>
+              <span class="account-settings-copy"><strong>Super Like</strong><small>Not available yet</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </div>
+            <label class="account-settings-row account-incognito-row">
+              <span class="account-settings-icon account-settings-icon--round" aria-hidden="true">◉</span>
+              <span class="account-settings-copy"><strong>Incognito mode</strong><small>Choose who sees your profile</small></span>
+              <input type="checkbox" data-account-discoverable aria-label="Incognito mode">
+              <span class="account-switch" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="account-premium-benefits" data-premium-benefits hidden>
+            <h3>Premium benefits</h3>
+            <ul>
+              <li>See who Likes you</li>
+              <li>Send unlimited first messages</li>
+              <li>See new members first</li>
+              <li>Unlimited Likes</li>
+            </ul>
+          </div>
+        </section>
+        <section class="account-settings-group" aria-labelledby="account-settings-heading">
+          <h2 id="account-settings-heading">Settings</h2>
+          <div class="account-settings-list">
+            <button class="account-settings-row account-settings-row--button" type="button" data-account-two-factor>
+              <span class="account-settings-copy"><strong>Two-factor authentication</strong><small data-two-factor-status>Loading…</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button class="account-settings-row account-settings-row--button" type="button" data-contact-settings-open>
+              <span class="account-settings-copy"><strong>Contact Settings</strong><small>Manage emails &amp; marketing</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <a class="account-settings-row account-settings-row--link" href="/pages/app.html?section=meet_me&amp;view=phone" data-manage-phone data-phone-settings-view>
+              <span class="account-settings-copy"><strong>Manage phone number</strong><small data-account-phone-status>Add and verify your phone number</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </a>
+            <a class="account-settings-row account-settings-row--link" href="/pages/appeal.html">
+              <span class="account-settings-copy"><strong>Safety decisions</strong><small>Review account actions and appeals</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </a>
+          </div>
+        </section>
+        <section class="account-settings-group" aria-labelledby="application-heading">
+          <h2 id="application-heading">Application</h2>
+          <div class="account-settings-list">
+            <button class="account-settings-row account-settings-row--button" type="button" disabled title="Purchases are not available yet">
+              <span class="account-settings-icon" aria-hidden="true">$</span>
+              <span class="account-settings-copy"><strong>Restore purchases</strong><small>Not available yet</small></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button class="account-settings-row account-settings-row--button" type="button" data-account-logout>
+              <span class="account-settings-icon" aria-hidden="true">↪</span>
+              <span class="account-settings-copy"><strong>Log out</strong></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button class="account-settings-row account-settings-row--button account-delete-action" type="button" data-account-delete-open>
+              <span class="account-settings-icon" aria-hidden="true">⊗</span>
+              <span class="account-settings-copy"><strong>Delete my account</strong></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button class="account-settings-row account-settings-row--button" type="button" data-account-deactivate>
+              <span class="account-settings-icon" aria-hidden="true">◌</span>
+              <span class="account-settings-copy"><strong>Deactivate my account</strong></span>
+              <span class="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </section>
+        <p class="account-settings-status" data-account-status role="status" aria-live="polite"></p>
+        <p class="account-version">29.50.2176</p>
+        <dialog class="account-settings-dialog" data-contact-settings-dialog aria-labelledby="contact-settings-title">
+          <form data-contact-settings-form>
+            <h2 id="contact-settings-title">Contact Settings</h2>
+            <p>Choose which emails you’d like to receive. You can change these choices at any time.</p>
+            <fieldset class="contact-settings-options">
+              <legend>Email notifications</legend>
+              <label><input type="checkbox" name="emailMatchNotifications"><span>New match notifications</span></label>
+              <label><input type="checkbox" name="emailMessageNotifications"><span>New message notifications</span></label>
+              <label><input type="checkbox" name="emailActivityUpdates"><span>Dating activity updates</span></label>
+              <label><input type="checkbox" name="emailMarketing"><span>Promotional and marketing emails</span></label>
+            </fieldset>
+            <fieldset class="contact-settings-options">
+              <legend>Other notifications</legend>
+              <label><input type="checkbox" name="inAppNotifications"><span>In-app notifications</span></label>
+              <div class="contact-settings-push-note">
+                <strong>Push notifications</strong>
+                <p>Manage push notifications in your device settings.</p>
+              </div>
+            </fieldset>
+            <p data-contact-settings-status role="status" aria-live="polite"></p>
+            <div class="account-dialog-actions account-dialog-actions--spread">
+              <button type="button" data-contact-settings-cancel>Cancel</button>
+              <button type="submit">Save</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog class="account-settings-dialog" data-two-factor-dialog aria-labelledby="two-factor-title">
+          <form data-two-factor-form>
+            <h2 id="two-factor-title">Two-factor authentication</h2>
+            <p data-two-factor-dialog-copy></p>
+            <p data-two-factor-dialog-status role="status" aria-live="polite"></p>
+            <button type="button" data-two-factor-send>Send email code</button>
+            <label data-two-factor-code-label hidden>Email code
+              <div class="six-digit-code" data-code-input role="group" aria-label="Six-digit email code">
+                <input type="hidden" name="code" data-code-value>
+                <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Digit 1 of 6" data-code-digit>
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 2 of 6" data-code-digit>
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 3 of 6" data-code-digit>
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 4 of 6" data-code-digit>
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 5 of 6" data-code-digit>
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 6 of 6" data-code-digit>
+              </div>
+            </label>
+            <div class="account-dialog-actions account-dialog-actions--spread">
+              <button type="button" data-two-factor-cancel>Cancel</button>
+              <button type="submit" data-two-factor-confirm hidden>Verify</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog class="account-settings-dialog" data-account-action-dialog aria-labelledby="account-action-title">
+          <form data-account-action-form>
+            <h2 id="account-action-title" data-account-action-title>Confirm account action</h2>
+            <p data-account-action-copy></p>
+            <label data-account-password-label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+            <p data-account-action-status role="status" aria-live="polite"></p>
+            <div class="account-dialog-actions">
+              <button type="button" data-account-action-cancel>Cancel</button>
+              <button type="submit" data-account-action-confirm>Continue</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <section class="phone-settings-section" data-phone-settings-section aria-labelledby="phone-settings-title" hidden>
+        <div class="phone-settings-heading">
+          <h2 id="phone-settings-title">Manage phone number</h2>
+          <p>Add or change the mobile number linked to your account. We’ll verify it before saving.</p>
+        </div>
+        <div class="phone-settings-current" data-phone-settings-current aria-live="polite">
+          <span class="phone-settings-status" data-phone-settings-status>No verified phone number</span>
+          <strong data-phone-settings-number></strong>
+        </div>
+        <p class="phone-settings-privacy">Your number is used for account security and verification, not marketing messages.</p>
+        <button class="phone-settings-primary" type="button" data-phone-settings-open disabled>Add phone number</button>
+        <p class="phone-settings-feedback" data-phone-settings-feedback role="status" aria-live="polite"></p>
+        <div data-phone-settings-form-wrap hidden>
+          <section class="phone-verification-panel phone-settings-verification" data-phone-verification data-phone-settings-panel aria-label="Phone number verification">
+            <p class="phone-verification-copy">Choose your country and enter a mobile number that can receive text messages. Messaging and data rates may apply.</p>
+            <label for="accountPhoneCountry">Country</label>
+            <select id="accountPhoneCountry" data-phone-country data-searchable data-search-placeholder="Search countries…">
+              <option value="">Choose a country</option>
+            </select>
+            <label for="accountPhoneCallingCode">Country calling code</label>
+            <input id="accountPhoneCallingCode" type="text" inputmode="none" autocomplete="off" readonly data-phone-calling-code>
+            <button type="button" class="button button-outline" data-phone-country-retry aria-label="Try loading this country's phone code again" hidden>Try again</button>
+            <label for="accountPhoneNumber">Mobile phone number</label>
+            <input id="accountPhoneNumber" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="Enter your phone number" data-phone-local-number>
+            <button type="button" class="button button-outline" data-phone-send>Send code</button>
+            <div data-phone-code-fields data-code-input hidden>
+              <label id="accountPhoneCodeLabel">Six-digit verification code</label>
+              <div class="phone-code-inputs" role="group" aria-labelledby="accountPhoneCodeLabel">
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Digit 1 of 6" data-code-digit>
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 2 of 6" data-code-digit>
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 3 of 6" data-code-digit>
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 4 of 6" data-code-digit>
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 5 of 6" data-code-digit>
+                <input class="phone-code-digit" type="text" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="Digit 6 of 6" data-code-digit>
+              </div>
+              <input type="hidden" data-code-value>
+              <button type="button" class="button button-dark" data-phone-confirm>Verify phone number</button>
+            </div>
+            <button type="button" class="button button-outline" data-phone-change-number>Cancel</button>
+            <p class="phone-verification-status" data-phone-status role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </section>
+      <section class="preferences-section" data-preferences-section aria-labelledby="preferences-title" hidden>
+        <div class="preferences-content">
+          <h2 id="preferences-title">Preferences</h2>
+          <p class="preferences-description">Tell us who you’re looking for. We’ll use your preferences to suggest people for you.</p>
+          <p class="preferences-privacy">With a distance limit, we share your city, region, and country with a location service and keep approximate city-center coordinates. Choosing Anywhere clears them. We don’t collect precise device location.</p>
+          <button class="preferences-location-row" type="button" data-preferences-location-open aria-haspopup="dialog" aria-controls="preferences-location-dialog">
+            <span class="preferences-location-label">My location</span>
+            <span class="preferences-location-value" data-preferences-location-value>Loading…</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+          <section class="preferences-control" aria-labelledby="preferences-age-heading">
+            <div class="preferences-control-heading">
+              <span id="preferences-age-heading">Age</span>
+              <output data-preferences-age-label>Any age</output>
+            </div>
+            <div class="preferences-age-slider" data-preferences-age-slider>
+              <span class="preferences-range-track" aria-hidden="true"><span data-preferences-age-fill></span></span>
+              <label class="sr-only" for="preferencesAgeMin">Minimum age</label>
+              <input id="preferencesAgeMin" type="range" min="18" max="100" step="1" value="18" aria-label="Minimum preferred age" data-preferences-age-min>
+              <label class="sr-only" for="preferencesAgeMax">Maximum age</label>
+              <input id="preferencesAgeMax" type="range" min="18" max="100" step="1" value="100" aria-label="Maximum preferred age" data-preferences-age-max>
+            </div>
+          </section>
+          <section class="preferences-control" aria-labelledby="preferences-distance-heading">
+            <div class="preferences-control-heading">
+              <label id="preferences-distance-heading" for="preferencesDistance">Maximum distance</label>
+              <output data-preferences-distance-label>Anywhere</output>
+            </div>
+            <input id="preferencesDistance" class="preferences-distance-slider" type="range" min="25" max="500" step="25" value="500" aria-label="Maximum distance" data-preferences-distance>
+          </section>
+        </div>
+        <p class="preferences-status" data-preferences-status role="status" aria-live="polite"></p>
+        <button class="preferences-save" type="button" data-preferences-save>Save</button>
+        <dialog id="preferences-location-dialog" class="account-settings-dialog preferences-location-dialog" aria-labelledby="preferences-location-title">
+          <form data-preferences-location-form>
+            <h2 id="preferences-location-title">My location</h2>
+            <p>Update the location shown on your profile and used for suggestions.</p>
+            <label for="preferencesCity">City<input id="preferencesCity" name="city" type="text" maxlength="100" autocomplete="address-level2" required></label>
+            <label for="preferencesRegion">State or region<input id="preferencesRegion" name="region" type="text" maxlength="100" autocomplete="address-level1"></label>
+            <label for="preferencesCountry">Country<input id="preferencesCountry" name="country" type="text" maxlength="100" autocomplete="country-name" required></label>
+            <p class="preferences-location-status" data-preferences-location-status role="status"></p>
+            <div class="account-dialog-actions account-dialog-actions--spread">
+              <button type="button" data-preferences-location-cancel>Cancel</button>
+              <button type="submit">Done</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <p class="app-status" data-app-status role="status" hidden></p>
+    </section>
+  </main>
+
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/assets/js/custom_select.js" defer></script>
+  <script src="/assets/js/profile_photo_viewer.js" defer></script>
+  <script src="/assets/js/profile_views.js" defer></script>
+  <script src="/assets/js/discover.js" defer></script>
+  <script src="/assets/js/explore.js" defer></script>
+  <script src="/assets/js/feed.js?v=4" defer></script>
+  <script src="/assets/js/interest.js" defer></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/messages.js?v=3" defer></script>
+  <script src="/assets/js/profile_overview.js?v=2" defer></script>
+  <script src="/assets/js/six_digit_code.js" defer></script>
+  <script src="/assets/js/location_data.js" defer></script>
+  <script src="/vendor/libphonenumber-js/libphonenumber-max.js" defer></script>
+  <script src="/assets/js/phone_verification.js" defer></script>
+  <script src="/assets/js/account_phone_settings.js" defer></script>
+  <script src="/assets/js/account_settings.js" defer></script>
+  <script src="/assets/js/preferences.js" defer></script>
+  <script src="/assets/js/section_navigation.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

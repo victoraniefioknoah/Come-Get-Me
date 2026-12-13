@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- This private reviewer console reads evidence only through admin-authorized API routes. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Identity reviews — Come & Get Me</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+  <link rel="stylesheet" href="/assets/css/identity-review.css">
+</head>
+<body class="identity-review-page">
+  <header class="identity-review-header">
+    <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
+    <span class="eyebrow">Admin review console</span>
+  </header>
+  <main class="identity-review-main">
+    <div class="identity-review-heading">
+      <div>
+        <span class="eyebrow">Trust & safety</span>
+        <h1>Identity <em>reviews</em></h1>
+        <p>Review encrypted face and document evidence, server-side movement and document analysis, and recent decisions. Automated findings are advisory only; you must inspect the evidence and make each final decision.</p>
+      </div>
+      <div class="identity-review-actions">
+        <a class="button button-outline" href="/admin/index.html">Dashboard</a>
+        <a class="button button-outline" href="/admin/reports.html">Member reports</a>
+        <a class="button button-outline" href="/admin/contact-inbox.html">Contact inbox</a>
+        <button class="button button-outline" type="button" data-expire-reviews>Expire overdue submissions</button>
+        <button class="button button-dark" type="button" data-refresh-reviews>Refresh queue</button>
+      </div>
+    </div>
+    <p class="identity-review-status" data-review-status role="status" aria-live="polite">Loading pending reviews…</p>
+    <section class="identity-review-list" data-review-list aria-live="polite"></section>
+    <div class="admin-pagination" data-identity-pending-pagination>
+      <button type="button" class="button button-outline" data-page-previous>Previous pending</button>
+      <span data-page-label></span>
+      <button type="button" class="button button-outline" data-page-next>Next pending</button>
+    </div>
+    <div class="admin-pagination" data-identity-history-pagination>
+      <button type="button" class="button button-outline" data-page-previous>Previous history</button>
+      <span data-page-label></span>
+      <button type="button" class="button button-outline" data-page-next>Next history</button>
+    </div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/realtime.js" defer></script>
+  <script src="/assets/js/admin_module_navigation.js" defer></script>
+  <script src="/assets/js/admin_identity_reviews.js" defer></script>
+</body>
+</html>

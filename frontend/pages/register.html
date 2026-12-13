@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/assets/js/page_state.js" defer></script>
+  <script src="/assets/js/appearance.js"></script>
+  <!-- Registration collects only the account details and profile basics needed to get started. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Join Come & Get Me</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+</head>
+<body class="auth-page register-page">
+  <header class="auth-header"><a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a><a class="text-link" href="/">Back home <span>↗</span></a></header>
+  <main class="auth-layout">
+    <section class="auth-art"><div class="auth-art-copy"><span class="eyebrow">Your next chapter</span><h1>Make room<br>for <em>something</em><br>lovely.</h1><p>Good connections begin when you show up as yourself.</p></div><img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1000&q=85" alt="A couple sharing a warm embrace"></section>
+    <section class="auth-form-wrap">
+      <div class="auth-form-heading">
+        <span class="eyebrow">Well, hello there</span>
+        <h2 data-signup-heading>Let’s get <em>started.</em></h2>
+        <p data-signup-intro>We’ll get the basics first, then build your profile together at your pace.</p>
+      </div>
+      <div class="signup-progress">
+        <div class="signup-progress-meta"><span>Your journey</span><span>Step 1 of 7</span></div>
+        <div class="signup-progress-track" role="progressbar" aria-label="Signup progress" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1">
+          <span></span>
+        </div>
+      </div>
+      <form class="auth-form" data-auth-form="register" novalidate>
+        <fieldset class="signup-step" data-signup-step>
+          <legend>Let’s get started.</legend>
+          <label for="name">First name</label>
+          <input id="name" name="name" autocomplete="given-name" placeholder="Your first name" minlength="2" maxlength="60" required>
+          <p class="signup-step-copy">Your first name is used for account and identity verification.</p>
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>Where can we reach you?</legend>
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+          <p class="signup-step-copy">Your email is used for signing in and account notices. It is not shown on your profile.</p>
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>How do you describe yourself?</legend>
+          <p class="signup-step-copy">Choose the identity that feels right. You can decide whether it appears on your profile.</p>
+          <div class="signup-choice-grid" role="group" aria-label="Gender identity">
+            <label><input type="radio" name="gender" value="Man" required>Man</label>
+            <label><input type="radio" name="gender" value="Woman">Woman</label>
+            <label class="gender-extra"><input type="radio" name="gender" value="Cis woman">Cis woman</label>
+            <label class="gender-extra"><input type="radio" name="gender" value="Trans woman">Trans woman</label>
+            <label class="gender-extra"><input type="radio" name="gender" value="Cis man">Cis man</label>
+            <label class="gender-extra"><input type="radio" name="gender" value="Trans man">Trans man</label>
+            <label><input type="radio" name="gender" value="Non-binary">Non-binary</label>
+            <label class="gender-extra"><input type="radio" name="gender" value="Another identity">Another identity</label>
+          </div>
+          <button class="gender-options-toggle" type="button" data-gender-options-toggle aria-expanded="true">Fewer options</button>
+          <label class="signup-choice-option"><input type="checkbox" name="genderShown" value="true" checked>Show my gender on my profile</label>
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>Share your background, if you like.</legend>
+          <p class="signup-step-copy">This is optional and is kept private. You can skip it or update it later.</p>
+          <label for="ethnicity">Background</label>
+          <select id="ethnicity" name="ethnicity">
+            <option value="" selected>Choose if you want to share</option>
+            <option>African American</option>
+            <option>Asian</option>
+            <option>Caucasian</option>
+            <option>Black</option>
+            <option>Indian</option>
+            <option>Indigenous / Aboriginal</option>
+            <option>Latin / Hispanic</option>
+            <option>Middle Eastern</option>
+            <option>Mixed</option>
+            <option>Other</option>
+          </select>
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>When is your birthday?</legend>
+          <p class="signup-step-copy">You must be 18 or older to join. We show your age, never your full birth date.</p>
+          <span class="birth-date-label" id="birthDateLabel">Date of birth</span>
+          <div class="birth-date-fields" role="group" aria-labelledby="birthDateLabel">
+            <select id="birthDay" data-birth-date-part="day" autocomplete="bday-day" aria-label="Day" required>
+              <option value="">Day</option>
+            </select>
+            <select id="birthMonth" data-birth-date-part="month" autocomplete="bday-month" aria-label="Month" required>
+              <option value="">Month</option>
+            </select>
+            <select id="birthYear" data-birth-date-part="year" autocomplete="bday-year" aria-label="Year" required>
+              <option value="">Year</option>
+            </select>
+          </div>
+          <p class="birth-date-error" data-birth-date-error role="alert" hidden></p>
+          <input id="birthDate" class="birth-date-value" name="birthDate" type="hidden">
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>Where do you live?</legend>
+          <p class="signup-step-copy">Country and city help us make relevant introductions. Postal code is optional; never enter a street address.</p>
+          <div class="location-detection" data-location-detection>
+            <span class="location-detection-indicator" aria-hidden="true"></span>
+            <p class="location-detection-message" data-location-detection-message role="status" aria-live="polite">Finding a location suggestion. You can edit any field; the suggestion may not be exact.</p>
+            <div class="location-detection-actions">
+              <button type="button" data-location-approximate hidden>Try location suggestion again</button>
+              <button type="button" data-location-use-detected hidden>Use detected location</button>
+            </div>
+            <p class="signup-step-copy">When you request a location suggestion, we send your IP address to an external location service for an estimate. It may be inaccurate; you can edit or retry the suggestion. Read our <a href="/pages/privacy.html">Privacy</a>.</p>
+          </div>
+          <label for="country">Country</label>
+          <select id="country" name="country" data-location-country data-searchable data-search-placeholder="Search countries…" autocomplete="country-name">
+            <option value="">Choose your country</option>
+          </select>
+          <label for="region">State / Province</label>
+          <input id="region" name="region" data-location-region autocomplete="address-level1" maxlength="100" placeholder="Search or enter a state, province, or region">
+          <label for="city">City or town <span class="label-hint">Required for local matches</span></label>
+          <input id="city" name="city" data-location-city autocomplete="address-level2" maxlength="100" placeholder="Search or enter your city or town" required>
+          <label for="postalCode">Postal code / ZIP code</label>
+          <input id="postalCode" name="postalCode" data-location-postal autocomplete="postal-code" maxlength="20" placeholder="Postal code or ZIP code">
+        </fieldset>
+        <fieldset class="signup-step" data-signup-step hidden>
+          <legend>Choose a password</legend>
+          <p class="signup-step-copy">Use a password only you know. It must meet each requirement below.</p>
+          <label for="password">Password</label>
+          <div class="password-control">
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="50" required>
+            <button type="button" class="password-visibility" data-password-toggle aria-label="Show password">Show</button>
+          </div>
+          <ul class="password-rules" aria-live="polite">
+            <li data-password-rule="length">8–50 characters</li>
+            <li data-password-rule="case">Uppercase and lowercase letters</li>
+            <li data-password-rule="number">At least one number</li>
+            <li data-password-rule="symbol">At least one symbol and no spaces</li>
+            <li data-password-rule="email">Does not contain your email name</li>
+          </ul>
+          <label for="passwordConfirm">Confirm password</label>
+          <input id="passwordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="50" required>
+          <label class="signup-choice-option signup-terms"><input type="checkbox" name="termsAccepted" value="true" required>I agree to the <a href="/pages/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/pages/privacy.html" target="_blank" rel="noopener">Privacy</a>.</label>
+        </fieldset>
+        <p class="form-message" aria-live="polite"></p>
+        <div class="signup-actions onboarding-actions">
+          <button class="button button-outline" type="button" data-signup-back hidden>Back</button>
+          <button class="button button-dark auth-submit" type="button" data-signup-next>Continue <span aria-hidden="true">↗</span></button>
+          <button class="button button-dark auth-submit" type="submit" data-signup-submit hidden>Create Account <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+      <section class="signup-success" data-signup-success hidden aria-live="polite">
+        <span class="eyebrow">A lovely beginning</span>
+        <h2>Your account is <em>ready.</em></h2>
+        <p>Next, add a few details so people can get to know you.</p>
+        <button class="button button-dark auth-submit" type="button" data-start-profile>Let’s build your profile <span aria-hidden="true">↗</span></button>
+      </section>
+      <p class="auth-switch">Already have an account? <a href="/pages/login.html">Log in</a></p>
+      <p class="auth-legal">Before finishing your profile, you’ll review our <a href="/pages/terms.html">Terms</a> and <a href="/pages/privacy.html">Privacy</a>.</p>
+    </section>
+  </main>
+  <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
+  <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/placedb_country_data.js" defer></script>
+  <script src="/assets/js/location_data.js" defer></script>
+  <script src="/assets/js/auth.js" defer></script>
+  <script src="/assets/js/location_picker.js" defer></script>
+  <script src="/assets/js/custom_select.js" defer></script>
+  <script src="/assets/js/global_footer.js" defer></script>
+</body>
+</html>

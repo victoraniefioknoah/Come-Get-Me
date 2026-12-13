@@ -1,0 +1,66 @@
+/* Styles the restricted identity-review console with the existing site design tokens. */
+.identity-review-page { min-height: 100vh; background: var(--page, #F3F5FA); }
+.identity-review-header { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 18px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line, #e5e2e8); }
+.identity-review-header .eyebrow { margin: 0; }
+.identity-review-main { width: min(100% - 32px, 1180px); margin: 34px auto 70px; }
+.identity-review-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.identity-review-heading h1 { margin: 8px 0; font: 500 clamp(30px, 5vw, 48px)/1.08 var(--serif, Georgia, serif); }
+.identity-review-heading h1 em { color: var(--rose-dark, #7560C9); }
+.identity-review-heading p { max-width: 700px; margin: 0; color: var(--muted, #777); line-height: 1.65; }
+.identity-review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.identity-review-actions .button { white-space: nowrap; }
+.identity-review-status { min-height: 22px; margin: 22px 0; color: var(--muted, #777); }
+.identity-review-list { display: grid; gap: 18px; }
+.identity-review-card { padding: clamp(16px, 3vw, 26px); border-radius: 24px; background: #fff; box-shadow: var(--clay-shadow, 0 8px 22px #00000012); }
+.identity-review-card h2 { margin: 0; font: 500 24px/1.2 var(--serif, Georgia, serif); }
+.identity-review-meta { margin: 8px 0 18px; display: flex; flex-wrap: wrap; gap: 7px 18px; color: var(--muted, #777); font-size: 13px; overflow-wrap: anywhere; }
+.identity-review-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.identity-review-image { min-width: 0; margin: 0; padding: 8px; border-radius: 16px; background: var(--cream, #f8f6fc); }
+.identity-review-image img,.identity-review-image video { width: 100%; height: 260px; display: block; object-fit: contain; border-radius: 10px; background: #e8e7ed; }
+.identity-review-image figcaption { margin-top: 8px; font-size: 12px; font-weight: 600; }
+.identity-review-checks { margin-top: 18px; padding: 16px; border-radius: 16px; background: var(--cream, #f8f6fc); }
+.identity-review-checks h3 { margin: 0 0 8px; font: 500 18px var(--serif, Georgia, serif); }
+.identity-review-checks h4 { margin: 14px 0 6px; font-size: 13px; }
+.identity-review-checks p { margin: 0 0 9px; color: var(--muted, #777); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.identity-review-checks ul { margin: 8px 0; padding-left: 20px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.identity-review-checks details { margin-top: 12px; font-size: 12px; }
+.identity-review-checks summary { cursor: pointer; font-weight: 600; }
+.identity-review-ocr-text { max-height: 260px; margin: 8px 0 0; padding: 12px; overflow: auto; border-radius: 10px; background: #fff; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.identity-review-checks .identity-review-limitation { margin: 10px 0 0; color: #67524d; }
+.identity-review-liveness-list { margin: 0; padding-left: 20px; display: grid; gap: 5px; font-size: 12px; }
+.identity-review-confirmations { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.identity-review-confirmations label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+.identity-review-confirmations input { width: 17px; min-width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--rose-dark, #7560C9); }
+.identity-review-decision { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto; align-items: center; gap: 10px; }
+.identity-review-decision select { min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-radius: 12px; background: #fff; font: inherit; }
+.identity-review-empty { padding: 34px; border-radius: 20px; background: #fff; color: var(--muted, #777); text-align: center; }
+.identity-review-history-heading { margin: 20px 0 0; font: 500 25px/1.2 var(--serif, Georgia, serif); }
+.identity-review-page button:disabled,.identity-review-page select:disabled { opacity: .58; cursor: wait; }
+@media (max-width: 720px) {
+  .identity-review-heading { align-items: stretch; flex-direction: column; }
+  .identity-review-actions { display: grid; grid-template-columns: 1fr; }
+  .identity-review-actions .button { width: 100%; }
+  .identity-review-decision { grid-template-columns: 1fr 1fr; }
+  .identity-review-decision select { grid-column: 1 / -1; }
+  .identity-review-decision button { width: 100%; }
+  .identity-review-image img,.identity-review-image video { height: min(62vw, 300px); }
+}
+html[data-theme="dark"] .identity-review-page,
+html[data-theme="dark"] .identity-review-card,
+html[data-theme="dark"] .identity-review-empty {
+  color: var(--ink);
+  background-color: var(--surface-panel);
+}
+html[data-theme="dark"] .identity-review-image,
+html[data-theme="dark"] .identity-review-checks {
+  color: var(--ink);
+  background-color: var(--surface-soft);
+}
+html[data-theme="dark"] .identity-review-ocr-text,
+html[data-theme="dark"] .identity-review-decision select {
+  color: var(--ink);
+  border-color: var(--line);
+  background-color: var(--surface-elevated);
+}
+html[data-theme="dark"] .identity-review-checks .identity-review-limitation,
+html[data-theme="dark"] .identity-review-heading p { color: var(--muted); }
