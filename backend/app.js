@@ -26,6 +26,7 @@ const {
 const { getCorsOptions } = require('./config/cors');
 const { getTrustProxySetting } = require('./config/proxy');
 const PlatformSetting = require('./models/platform_setting');
+const { version: appVersion } = require('../package.json');
 
 const app = express();
 const publicDirectory = path.join(__dirname, '..', 'frontend');
@@ -104,6 +105,9 @@ app.get('/api/platform/settings', async (req, res, next) => {
   }
 });
 app.use('/api', apiLimiter);
+app.get('/api/public/app-info', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ version: appVersion });
+});
 app.get('/api/website-copy', async (req, res, next) => {
   try {
     const settings = await PlatformSetting.findOne({ key: 'default' }).select('onboardingCopy').lean();

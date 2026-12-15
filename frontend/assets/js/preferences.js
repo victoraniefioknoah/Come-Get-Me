@@ -204,4 +204,15 @@
   if (new URLSearchParams(window.location.search).get('view') === 'preferences') {
     loadPreferences();
   }
+
+  if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
+    let preferencesRefreshTimer = null;
+    window.AppRealtime.on('profile:updated', () => {
+      if (saving || !profile) return;
+      clearTimeout(preferencesRefreshTimer);
+      preferencesRefreshTimer = setTimeout(() => {
+        loadPreferences();
+      }, 300);
+    });
+  }
 })();

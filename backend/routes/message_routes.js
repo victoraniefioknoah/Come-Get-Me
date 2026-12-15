@@ -4,10 +4,12 @@ const rateLimit = require('express-rate-limit');
 const {
   deleteMessage,
   getCallConfig,
+  getFirstContactAllowance,
   getMessage,
   listMessages,
   markMessagesRead,
   reportMessage,
+  sendFirstContactMessage,
   sendMediaMessage,
   sendMessage,
   setMessagePinned,
@@ -34,6 +36,8 @@ const reportLimiter = rateLimit({
 
 router.use(requireAuth, requireCompleteProfileApi);
 router.get('/call-config', getCallConfig);
+router.get('/first-contact/allowance', getFirstContactAllowance);
+router.post('/first-contact/:targetUserId', messageLimiter, sendFirstContactMessage);
 router.post('/:matchId/media', messageLimiter, messageMediaUpload.single('media'), sendMediaMessage);
 router.get('/:matchId/:messageId/media', serveMessageMedia);
 router.get('/:matchId/:messageId', getMessage);

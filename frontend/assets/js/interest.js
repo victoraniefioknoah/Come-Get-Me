@@ -7,15 +7,13 @@
   const statusMessage = section.querySelector('[data-interest-status-message]');
   const notice = section.querySelector('[data-interest-notice]');
   const loadMoreButton = section.querySelector('[data-interest-load-more]');
-  const typeControl = section.querySelector('[data-interest-type-control]');
-  const profileDialog = section.querySelector('[data-interest-profile-dialog]');
+  const filterControl = section.querySelector('[data-interest-filter-control]');
   const interestsById = new Map();
   const pendingActions = new Set();
   let loadSequence = 0;
-  let activeInterest = null;
-  const requestedType = new URLSearchParams(window.location.search).get('interestType');
+  const requestedFilter = new URLSearchParams(window.location.search).get('interestFilter');
   const state = {
-    type: requestedType === 'likes' ? 'likes' : 'views',
+    filter: ['everyone', 'verified', 'nearby'].includes(requestedFilter) ? requestedFilter : 'everyone',
     page: 1,
     hasMore: false,
     loading: false,
@@ -54,13 +52,13 @@
     setStatus(reset ? 'Loading your interests…' : 'Loading more interests…');
     try {
       const params = new URLSearchParams({
-        type: state.type,
+        filter: state.filter,
         page: String(state.page),
         limit: '12',
       });
       const payload = await request(`/api/interests?${params.toString()}`);
       if (requestId !== loadSequence) return;
-      if (payload.type !== state.type || !Array.isArray(payload.interests)) {
+      if (payload.filter !== state.filter || !Array.isArray(payload.interests)) {
         throw new Error('The interest list could not be displayed. Please try again.');
       }
 
@@ -75,6 +73,20 @@
 
       if (reset && payload.interests.length === 0) renderEmptyState();
       setStatus('');
+      fetch('/api/interests/seen', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'all' }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((counts) => {
+          const unseen = counts && typeof counts.interestUnseenCount === 'number'
+            ? counts.interestUnseenCount
+            : 0;
+          window.CGMNavBadges?.updateNavBadge('interest', unseen);
+        })
+        .catch(() => {});
       return true;
     } catch (error) {
       if (requestId === loadSequence) {
@@ -98,68 +110,53 @@
     header.className = 'interest-card-header';
     const photo = document.createElement('img');
     photo.className = 'interest-card-photo';
-    photo.src = profilePhoto(interest.person.photoUrl);
+    window.CGMImages.setProfileImage(photo, interest.person);
     photo.alt = '';
-    photo.addEventListener('error', () => {
-      photo.src = '/assets/images/profile_placeholder.svg';
-    }, { once: true });
+    photo.loading = 'lazy';
+    photo.decoding = 'async';
+    const photoButton = document.createElement('button');
+    photoButton.className = 'interest-card-photo-button';
+    photoButton.type = 'button';
+    photoButton.dataset.interestAction = 'preview';
+    photoButton.setAttribute('aria-label', `View ${interest.person.name}'s profile`);
+    photoButton.append(photo);
 
     const summary = document.createElement('div');
     summary.className = 'interest-card-summary';
     const name = document.createElement('h2');
-    name.textContent = `${interest.person.name}, ${interest.person.age}`;
-    window.CGMVerifiedBadge?.appendBadge(name, interest.person.identityVerified);
+    const displayName = document.createElement('span');
+    displayName.textContent = interest.person.name;
+    const verificationBadge = window.CGMVerifiedBadge?.appendMemberBadge(displayName, interest.person);
+    const age = document.createElement('span');
+    age.textContent = `, ${interest.person.age}`;
+    if (verificationBadge) age.className = 'cgm-verified-age-after-badge';
+    name.append(displayName, age);
     const location = document.createElement('p');
     location.textContent = interest.person.city || 'Location not shared';
     summary.append(name, location);
 
     const badge = document.createElement('span');
-    badge.className = 'interest-badge';
-    badge.textContent = interest.type === 'views'
-      ? 'Profile view'
-      : interest.action === 'super_like' ? 'Super Like' : 'Like';
-    header.append(photo, summary, badge);
-    card.append(header);
-
-    const actionSummary = document.createElement('p');
-    actionSummary.className = 'interest-action-summary';
-    actionSummary.textContent = describeInterest(interest);
-    card.append(actionSummary);
-
-    if (interest.person.interests.length) {
-      const tags = document.createElement('div');
-      tags.className = 'interest-tags';
-      interest.person.interests.forEach((item) => {
-        const tag = document.createElement('span');
-        tag.className = 'interest-tag';
-        tag.textContent = item;
-        tags.append(tag);
-      });
-      card.append(tags);
-    }
+    badge.className = `interest-badge${interest.status === 'new' ? ' interest-badge--new' : ''}`;
+    badge.textContent = interest.hasLiked
+      ? interest.hasViewed ? 'Liked & viewed you' : interest.action === 'super_like' ? 'Super Liked you' : 'Liked you'
+      : 'Viewed you';
+    header.append(photoButton, badge);
+    card.append(header, summary);
 
     const footer = document.createElement('footer');
     footer.className = 'interest-card-footer';
     const viewedAt = document.createElement('time');
     viewedAt.dateTime = interest.createdAt;
-    viewedAt.textContent = `${interest.type === 'views' ? 'Viewed' : 'Liked'} ${formatDate(interest.createdAt)}`;
-    footer.append(viewedAt);
+    viewedAt.textContent = `Interested ${formatDate(interest.createdAt)}`;
 
     const actions = document.createElement('div');
     actions.className = 'interest-card-actions';
-    const previewButton = document.createElement('button');
-    previewButton.type = 'button';
-    previewButton.dataset.interestAction = 'preview';
-    previewButton.textContent = 'View profile';
-    previewButton.setAttribute('aria-label', `View ${interest.person.name}'s profile`);
-    actions.append(previewButton);
-
     if (interest.status === 'new') {
       const likeButton = document.createElement('button');
       likeButton.type = 'button';
       likeButton.className = 'interest-like-button';
       likeButton.dataset.interestAction = 'like';
-      likeButton.textContent = interest.type === 'views' ? 'Like' : 'Like back';
+      likeButton.textContent = interest.hasLiked ? 'Like back' : 'Like';
       likeButton.setAttribute('aria-label', `${likeButton.textContent} ${interest.person.name}`);
       const passButton = document.createElement('button');
       passButton.type = 'button';
@@ -171,26 +168,10 @@
       actions.append(createMatchLink(interest.matchId));
     }
 
-    footer.append(actions);
+    footer.append(viewedAt);
+    if (actions.childElementCount) footer.append(actions);
     card.append(footer);
     return card;
-  }
-
-  function describeInterest(interest) {
-    if (interest.type === 'views') {
-      if (interest.matchId) return 'You matched. Keep the good feeling going.';
-      if (interest.status === 'handled') {
-        return interest.viewerAction === 'pass'
-          ? 'You passed on this profile view.'
-          : 'You liked this profile.';
-      }
-      return 'They viewed your profile.';
-    }
-    if (interest.matchId) return 'You matched. Keep the good feeling going.';
-    if (interest.status === 'handled') {
-      return interest.viewerAction === 'pass' ? 'You passed on this Like.' : 'You liked them back.';
-    }
-    return interest.action === 'super_like' ? 'They sent you a Super Like.' : 'They liked your profile.';
   }
 
   function createMatchLink(matchId) {
@@ -212,13 +193,12 @@
     illustration.setAttribute('aria-hidden', 'true');
     illustration.innerHTML = '<svg viewBox="0 0 150 110"><path d="M42 64c-14-10-22-20-18-31 4-10 18-11 25-2 7-9 21-8 25 2 4 11-4 21-25 36Z"></path><path d="M91 53c-12-9-18-17-15-26 4-9 15-10 21-2 6-8 17-7 20 2 4 9-3 17-21 29Z"></path><path d="m41 70-6 15m16-13 6 13m26-28-5 15m15-13 5 13M19 93h112M14 99h10m94-6 14 6"></path><path d="M59 22c7-8 16-12 26-11m-2-5 4 5-6 3"></path></svg>';
 
-    if (state.type === 'views') {
-      heading.textContent = 'No profile views yet';
-      copy.textContent = 'When someone visits your profile, you’ll find them here.';
-    } else {
-      heading.textContent = 'No Likes yet';
-      copy.textContent = 'When someone Likes your profile, you’ll find them here.';
-    }
+    heading.textContent = state.filter === 'verified'
+      ? 'No verified interest yet'
+      : state.filter === 'nearby' ? 'No nearby interest yet' : 'No interest yet';
+    copy.textContent = state.filter === 'nearby'
+      ? 'When someone nearby shows interest in your profile, you’ll find them here.'
+      : 'When someone shows interest in your profile, you’ll find them here.';
 
     const exploreLink = document.createElement('a');
     exploreLink.className = 'interest-empty-action';
@@ -226,37 +206,6 @@
     exploreLink.textContent = 'Explore profiles';
     empty.append(illustration, heading, copy, exploreLink);
     interestList.append(empty);
-  }
-
-  function openProfile(interest) {
-    activeInterest = interest;
-    const person = interest.person;
-    const photoButton = section.querySelector('[data-interest-profile-photo-open]');
-    const photo = section.querySelector('[data-interest-profile-photo]');
-    const photoUrl = profilePhoto(person.photoUrl);
-    photo.src = photoUrl;
-    photo.alt = person.photoUrl ? `Profile photo of ${person.name}` : '';
-    photoButton.hidden = !person.photoUrl;
-    photoButton.setAttribute('aria-label', `View ${person.name}'s photos full size`);
-    const interestDialogName = section.querySelector('[data-interest-profile-name]');
-    interestDialogName.textContent = `${person.name}, ${person.age}`;
-    window.CGMVerifiedBadge?.appendBadge(interestDialogName, person.identityVerified);
-    section.querySelector('[data-interest-profile-location]').textContent = person.city || 'Location not shared';
-    const income = section.querySelector('[data-interest-profile-income]');
-    income.textContent = person.incomeBracket ? `Income range: ${person.incomeBracket}` : '';
-    income.hidden = !person.incomeBracket;
-    section.querySelector('[data-interest-profile-bio]').textContent = person.bio || 'No introduction added yet.';
-    const tags = section.querySelector('[data-interest-profile-tags]');
-    tags.replaceChildren(...person.interests.map((item) => {
-      const tag = document.createElement('span');
-      tag.className = 'interest-tag';
-      tag.textContent = item;
-      return tag;
-    }));
-    profileDialog.showModal();
-    window.recordProfileView(person.id).catch((error) => {
-      setStatus(error.message || 'We could not record this profile view.', true);
-    });
   }
 
   async function respondToInterest(interest, action, button) {
@@ -300,18 +249,6 @@
     }
   }
 
-  function profilePhoto(value) {
-    if (typeof value !== 'string' || !value.trim()) return '/assets/images/profile_placeholder.svg';
-    try {
-      const url = new URL(value, window.location.origin);
-      return url.protocol === 'https:' || url.origin === window.location.origin
-        ? url.href
-        : '/assets/images/profile_placeholder.svg';
-    } catch {
-      return '/assets/images/profile_placeholder.svg';
-    }
-  }
-
   function formatDate(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
@@ -320,8 +257,8 @@
   }
 
   function updateControls() {
-    section.querySelectorAll('[data-interest-type]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.interestType === state.type));
+    section.querySelectorAll('[data-interest-filter]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.interestFilter === state.filter));
     });
   }
 
@@ -335,8 +272,9 @@
 
   function updateInterestUrl(historyMode, loadedPages) {
     const url = new URL(window.location.href);
-    if (state.type === 'likes') url.searchParams.set('interestType', 'likes');
-    else url.searchParams.delete('interestType');
+    if (state.filter !== 'everyone') url.searchParams.set('interestFilter', state.filter);
+    else url.searchParams.delete('interestFilter');
+    url.searchParams.delete('interestType');
     if (loadedPages > 1) url.searchParams.set('interestPage', String(loadedPages));
     else url.searchParams.delete('interestPage');
     window.history[historyMode === 'push' ? 'pushState' : 'replaceState'](
@@ -355,11 +293,11 @@
     if (restored) loaded = true;
   }
 
-  typeControl.addEventListener('click', (event) => {
+  filterControl.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest('[data-interest-type]');
-    if (!button || button.dataset.interestType === state.type) return;
-    state.type = button.dataset.interestType;
+    const button = event.target.closest('[data-interest-filter]');
+    if (!button || button.dataset.interestFilter === state.filter) return;
+    state.filter = button.dataset.interestFilter;
     setNotice('');
     updateControls();
     updateInterestUrl('push', 1);
@@ -372,17 +310,18 @@
     const card = button && button.closest('[data-interest-id]');
     const interest = card && interestsById.get(card.dataset.interestId);
     if (!button || !interest) return;
-    if (button.dataset.interestAction === 'preview') openProfile(interest);
+    if (button.dataset.interestAction === 'preview') {
+      if (typeof window.openPublicProfile !== 'function') {
+        setStatus('We could not open this profile. Please try again.', true);
+        return;
+      }
+      window.openPublicProfile(interest.person.id);
+    }
     if (button.dataset.interestAction === 'like' || button.dataset.interestAction === 'pass') {
       respondToInterest(interest, button.dataset.interestAction, button);
     }
   });
 
-  section.querySelector('[data-interest-profile-close]').addEventListener('click', () => profileDialog.close());
-  section.querySelector('[data-interest-profile-photo-open]').addEventListener('click', () => {
-    const person = activeInterest && activeInterest.person;
-    if (person) window.CGMProfilePhotoViewer.open(person, 0);
-  });
   loadMoreButton.addEventListener('click', () => loadInterests());
 
   document.addEventListener('app:section-change', (event) => {
@@ -396,21 +335,25 @@
 
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(window.location.search);
-    state.type = params.get('interestType') === 'likes' ? 'likes' : 'views';
+    const filter = params.get('interestFilter');
+    state.filter = ['everyone', 'verified', 'nearby'].includes(filter) ? filter : 'everyone';
     updateControls();
     if (params.get('section') === 'interest') restoreInterests();
   });
 
+  let interestRefreshTimer = null;
+  const refreshInterestsLive = (eventOrPayload) => {
+    if (!loaded) return;
+    clearTimeout(interestRefreshTimer);
+    interestRefreshTimer = setTimeout(() => {
+      loadInterests({ reset: true });
+    }, 250);
+  };
+  window.addEventListener('app:profile-updated', refreshInterestsLive);
+
   if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
-    let interestRefreshTimer = null;
-    const refreshInterestsLive = () => {
-      if (!loaded) return;
-      clearTimeout(interestRefreshTimer);
-      interestRefreshTimer = setTimeout(() => {
-        loadInterests({ reset: true });
-      }, 250);
-    };
     window.AppRealtime.on('interest:updated', refreshInterestsLive);
     window.AppRealtime.on('match:created', refreshInterestsLive);
+    window.AppRealtime.on('profile:updated', refreshInterestsLive);
   }
 })();

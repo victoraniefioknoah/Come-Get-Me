@@ -86,6 +86,17 @@ const userSchema = new mongoose.Schema({
     default: 'free',
     select: false,
   },
+  lastFreeFirstContactAt: {
+    type: Date,
+    default: null,
+    select: false,
+  },
+  lastFreeFirstContactTargetUserId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    select: false,
+  },
   twoFactorEnabled: {
     type: Boolean,
     default: false,

@@ -1,5 +1,6 @@
 // Authorizes match conversations and provides protected text and media operations.
 const mongoose = require('mongoose');
+const Like = require('../models/like');
 const Match = require('../models/match');
 const Message = require('../models/message');
 const Profile = require('../models/profile');
@@ -7,6 +8,13 @@ const Report = require('../models/report');
 const User = require('../models/user');
 const { removeMessageMedia, resolveMessageMediaPath, storeMessageMedia } = require('../services/message_media_storage');
 const { createMessage, emitMessage, getIceServers, publicMessage } = require('../services/message_service');
+const { emitBadgeCounts } = require('../services/badge_counts_service');
+const { emitToUser } = require('../services/realtime_service');
+const {
+  FREE_FIRST_CONTACT_WINDOW_MS,
+  buildFirstContactAllowance,
+  hasPaidMessagingAccess,
+} = require('../utils/first_contact_allowance');
 const { asyncHandler } = require('../utils/helpers');
 const { isReportReason } = require('../utils/report_reasons');
 
@@ -74,6 +82,7 @@ const listMessages = asyncHandler(async (req, res) => {
   const readAt = new Date();
   await markConversationRead(match._id, req.user.id, readAt);
   await emitReadReceipt(req.app && req.app.get('io'), match, req.user.id, readAt);
+  emitBadgeCounts(req, req.user.id);
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
   const messages = await Message.find({
     matchId: match.id,
@@ -140,6 +149,7 @@ const markMessagesRead = asyncHandler(async (req, res) => {
   const readAt = new Date();
   await markConversationRead(match._id, req.user.id, readAt);
   await emitReadReceipt(req.app && req.app.get('io'), match, req.user.id, readAt);
+  emitBadgeCounts(req, req.user.id);
   res.status(204).end();
 });
 
@@ -152,12 +162,20 @@ const sendMessage = asyncHandler(async (req, res) => {
       error: `Messaging is temporarily restricted until ${restrictedUntil.toISOString()}.`,
     });
   }
+  const recipientId = otherParticipantId(match, req.user.id);
+  const ongoingAccess = await checkOngoingConversationAccess(match, req.user, recipientId);
+  if (!ongoingAccess.allowed) {
+    return res.status(403).json({
+      error: 'You have already used your free daily message.',
+      code: 'FREE_MESSAGE_LIMIT_REACHED',
+      allowance: ongoingAccess.allowance,
+    });
+  }
   const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
   if (!body || body.length > 10000) {
     return res.status(400).json({ error: 'Messages must be between 1 and 10000 characters.' });
   }
   const replyToMessage = await findReplyTarget(match._id, req.body.replyToId, req.user.id);
-  const recipientId = otherParticipantId(match, req.user.id);
   const message = await createMessage({
     matchId: match.id,
     senderId: req.user.id,
@@ -176,6 +194,15 @@ const sendMediaMessage = asyncHandler(async (req, res) => {
   if (restrictedUntil) {
     return res.status(403).json({
       error: `Messaging is temporarily restricted until ${restrictedUntil.toISOString()}.`,
+    });
+  }
+  const mediaRecipientId = otherParticipantId(match, req.user.id);
+  const ongoingAccess = await checkOngoingConversationAccess(match, req.user, mediaRecipientId);
+  if (!ongoingAccess.allowed) {
+    return res.status(403).json({
+      error: 'You have already used your free daily message.',
+      code: 'FREE_MESSAGE_LIMIT_REACHED',
+      allowance: ongoingAccess.allowance,
     });
   }
   if (!req.file) return res.status(400).json({ error: 'Choose a picture, video, or voice note to send.' });
@@ -360,6 +387,196 @@ const getCallConfig = asyncHandler(async (req, res) => {
   res.json(getIceServers(req.user.id));
 });
 
+async function checkOngoingConversationAccess(match, viewer, otherUserId) {
+  if (hasPaidMessagingAccess(viewer)) return { allowed: true };
+  const [likeCount, hasIncomingMessage, hasOutgoingMessage] = await Promise.all([
+    Like.countDocuments({
+      $or: [
+        { userId: viewer._id, targetUserId: otherUserId, action: { $in: ['like', 'super_like'] } },
+        { userId: otherUserId, targetUserId: viewer._id, action: { $in: ['like', 'super_like'] } },
+      ],
+    }),
+    Message.exists({
+      matchId: match._id,
+      senderId: otherUserId,
+      hiddenForUserIds: { $ne: viewer._id },
+      deletedAt: null,
+    }),
+    Message.exists({
+      matchId: match._id,
+      senderId: viewer._id,
+      hiddenForUserIds: { $ne: viewer._id },
+      deletedAt: null,
+    }),
+  ]);
+  if (likeCount >= 2 || hasIncomingMessage || !hasOutgoingMessage) {
+    return { allowed: true };
+  }
+  const sender = await User.findById(viewer._id)
+    .select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId')
+    .lean();
+  return {
+    allowed: false,
+    allowance: buildFirstContactAllowance(sender || viewer),
+  };
+}
+
+const getFirstContactAllowance = asyncHandler(async (req, res) => {
+  const sender = await User.findById(req.user._id)
+    .select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId')
+    .lean();
+  res.set('Cache-Control', 'no-store, private');
+  res.json({ allowance: buildFirstContactAllowance(sender || req.user) });
+});
+
+const sendFirstContactMessage = asyncHandler(async (req, res) => {
+  const { targetUserId } = req.params;
+  if (!mongoose.isValidObjectId(targetUserId) || String(targetUserId) === String(req.user.id)) {
+    return res.status(404).json({ error: 'That profile is no longer available.' });
+  }
+  const targetId = new mongoose.Types.ObjectId(targetUserId);
+  const restrictedUntil = messagingRestriction(req.user);
+  if (restrictedUntil) {
+    return res.status(403).json({
+      error: `Messaging is temporarily restricted until ${restrictedUntil.toISOString()}.`,
+    });
+  }
+  const body = typeof (req.body && req.body.body) === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 10000) {
+    return res.status(400).json({ error: 'Messages must be between 1 and 10000 characters.' });
+  }
+
+  const [targetUser, targetProfile, viewerBlockedTarget, targetBlockedViewer] = await Promise.all([
+    User.findOne({ _id: targetId, isActive: true }).select('_id').lean(),
+    Profile.exists({ userId: targetId, discoverable: true, faceVerifiedAt: { $ne: null } }),
+    User.exists({ _id: req.user._id, blockedUserIds: targetId }),
+    User.exists({ _id: targetId, blockedUserIds: req.user._id }),
+  ]);
+  if (!targetUser || !targetProfile || viewerBlockedTarget || targetBlockedViewer) {
+    return res.status(404).json({ error: 'That profile is no longer available.' });
+  }
+
+  const [userA, userB] = [String(req.user._id), String(targetId)].sort();
+  const [likeCount, existingMatch] = await Promise.all([
+    Like.countDocuments({
+      $or: [
+        { userId: req.user._id, targetUserId: targetId, action: { $in: ['like', 'super_like'] } },
+        { userId: targetId, targetUserId: req.user._id, action: { $in: ['like', 'super_like'] } },
+      ],
+    }),
+    Match.findOne({ userA, userB }).select('_id').lean(),
+  ]);
+  const hasIncomingMessage = existingMatch
+    ? Boolean(await Message.exists({
+      matchId: existingMatch._id,
+      senderId: targetId,
+      hiddenForUserIds: { $ne: req.user._id },
+      deletedAt: null,
+    }))
+    : false;
+  const isOngoingConversation = likeCount >= 2 || hasIncomingMessage;
+  const senderAccount = await User.findById(req.user._id)
+    .select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId')
+    .lean();
+  const isPaid = hasPaidMessagingAccess(senderAccount || req.user);
+
+  const now = new Date();
+  let claimedAllowance = false;
+  const previousFreeAt = senderAccount ? senderAccount.lastFreeFirstContactAt || null : null;
+  const previousFreeTarget = senderAccount ? senderAccount.lastFreeFirstContactTargetUserId || null : null;
+
+  if (!isOngoingConversation && !isPaid) {
+    const cutoff = new Date(now.getTime() - FREE_FIRST_CONTACT_WINDOW_MS);
+    const claimedUser = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        $or: [
+          { lastFreeFirstContactAt: null },
+          { lastFreeFirstContactAt: { $exists: false } },
+          { lastFreeFirstContactAt: { $lte: cutoff } },
+        ],
+      },
+      {
+        $set: {
+          lastFreeFirstContactAt: now,
+          lastFreeFirstContactTargetUserId: targetId,
+        },
+      },
+      { returnDocument: 'after' },
+    ).select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId').lean();
+
+    if (!claimedUser) {
+      const latestSender = await User.findById(req.user._id)
+        .select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId')
+        .lean();
+      return res.status(403).json({
+        error: 'You have already used your free daily message.',
+        code: 'FREE_MESSAGE_LIMIT_REACHED',
+        allowance: buildFirstContactAllowance(latestSender || senderAccount || req.user, now),
+      });
+    }
+    claimedAllowance = true;
+  }
+
+  let match = null;
+  let message = null;
+  try {
+    try {
+      match = await Match.findOneAndUpdate(
+        { userA, userB },
+        { $setOnInsert: { userA, userB } },
+        { upsert: true, returnDocument: 'after', runValidators: true },
+      );
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      match = await Match.findOne({ userA, userB });
+    }
+    if (!match) throw new Error('We could not start this conversation.');
+
+    message = await createMessage({
+      matchId: match.id,
+      senderId: req.user.id,
+      recipientId: targetId,
+      body,
+    });
+  } catch (error) {
+    if (claimedAllowance) {
+      await User.updateOne(
+        { _id: req.user._id, lastFreeFirstContactAt: now },
+        {
+          $set: {
+            lastFreeFirstContactAt: previousFreeAt,
+            lastFreeFirstContactTargetUserId: previousFreeTarget,
+          },
+        },
+      ).catch(() => {});
+    }
+    throw error;
+  }
+
+  const io = req.app && req.app.get('io');
+  emitMessage(io, message);
+  emitBadgeCounts(req, targetId);
+  emitToUser(req, req.user.id, 'match:created', { matchId: String(match._id) });
+  emitToUser(req, targetId, 'match:created', { matchId: String(match._id) });
+
+  const updatedSender = claimedAllowance
+    ? {
+      ...(senderAccount || {}),
+      role: req.user.role,
+      membershipPlan: senderAccount ? senderAccount.membershipPlan : req.user.membershipPlan,
+      lastFreeFirstContactAt: now,
+      lastFreeFirstContactTargetUserId: targetId,
+    }
+    : (senderAccount || req.user);
+
+  return res.status(201).json({
+    matchId: String(match._id),
+    message: publicMessage(message),
+    allowance: buildFirstContactAllowance(updatedSender, now),
+  });
+});
+
 async function markConversationRead(matchId, recipientId, readAt = new Date()) {
   return Message.updateMany(
     { matchId, recipientId, hiddenForUserIds: { $ne: recipientId }, readAt: null },
@@ -387,11 +604,13 @@ module.exports = {
   findReplyTarget,
   getMessage,
   getCallConfig,
+  getFirstContactAllowance,
   listMessages,
   markConversationRead,
   markMessagesRead,
   otherParticipantId,
   reportMessage,
+  sendFirstContactMessage,
   sendMediaMessage,
   sendMessage,
   setMessagePinned,

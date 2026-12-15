@@ -87,7 +87,7 @@ const register = asyncHandler(async (req, res) => {
 
 async function authenticate(req, res, adminOnly = false) {
   const email = req.body.email.trim().toLowerCase();
-  const user = await User.findOne({ email }).select('+password twoFactorEnabled +moderationDisabledByActionId');
+  const user = await User.findOne({ email }).select('+password +moderationDisabledByActionId');
   const passwordMatches = user ? await user.comparePassword(req.body.password) : false;
   const appealOnly = user ? await requiresAppealOnlyAccess(user) : false;
   if (!passwordMatches

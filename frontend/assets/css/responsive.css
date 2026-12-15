@@ -21,13 +21,13 @@
   .brand-mark span { margin-bottom: 7px; font-size: 7px; }
   .main-nav { display: none; }
   .header-actions { gap: 15px; font-size: 11px; }
-  .button-small { min-height: 37px; padding: 0 12px; gap: 9px; }
+  .button-small { min-height: 36px; padding: 0 12px; gap: 9px; }
   .hero { min-height: auto; padding: 53px 23px 57px; grid-template-columns: 1fr; }
   .hero-copy { padding: 0; }
   .hero h1 { margin: 20px 0 13px; font-size: clamp(53px, 14vw, 72px); }
   .hero-description { max-width: 370px; font-size: 12px; }
   .hero-buttons { gap: 17px; margin-top: 22px; }
-  .button { min-height: 48px; padding: 0 17px; gap: 17px; font-size: 11px; }
+  .button { min-height: 44px; padding: 0 15px; gap: 13px; font-size: 11px; }
   .social-proof { margin-top: 25px; }
   .hero-visual { width: min(100%, 390px); height: 390px; margin: 34px auto 6px; }
   .photo-frame { inset: 16px 27px 19px; }

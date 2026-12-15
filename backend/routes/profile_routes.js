@@ -23,6 +23,7 @@ const {
 } = require('../controllers/verification_controller');
 const { requireAuth, requireCompleteProfileApi } = require('../middleware/auth_middleware');
 const { asyncHandler } = require('../utils/helpers');
+const { normalizeNotificationPreferences } = require('../services/activity_notification_service');
 const User = require('../models/user');
 const Profile = require('../models/profile');
 const {
@@ -69,7 +70,7 @@ router.post(
   ]),
   submitIdentityEvidence,
 );
-router.post('/me/photos', upload.array('photos', 5), uploadProfilePhotos);
+router.post('/me/photos', upload.array('photos', 6), uploadProfilePhotos);
 router.patch('/me/photos/order', reorderProfilePhotos);
 router.patch('/me/photos/:photoIndex', upload.single('photo'), replaceProfilePhoto);
 router.delete('/me/photos/:photoIndex', removeProfilePhoto);
@@ -83,7 +84,7 @@ router.get('/me/account', asyncHandler(async (req, res) => {
     User.findById(req.user.id)
       .select('name email emailVerified role +membershipPlan twoFactorEnabled +phoneNumber +phoneVerifiedAt'),
     Profile.findOne({ userId: req.user.id })
-      .select('discoverable emailNotifications emailMatchNotifications emailMessageNotifications emailActivityUpdates emailMarketing inAppNotifications'),
+      .select('discoverable emailNotifications emailMatchNotifications emailMessageNotifications emailActivityUpdates emailMarketing inAppNotifications notificationPreferences'),
   ]);
   if (!user) return res.status(401).json({ error: 'Your session is no longer valid.' });
   const legacyEmailNotifications = Boolean(profile && profile.emailNotifications);
@@ -110,6 +111,7 @@ router.get('/me/account', asyncHandler(async (req, res) => {
       emailActivityUpdates: emailPreference('emailActivityUpdates', legacyEmailNotifications),
       emailMarketing: emailPreference('emailMarketing', false),
       inAppNotifications: profile.inAppNotifications !== false,
+      notificationPreferences: normalizeNotificationPreferences(profile),
     } : {
       discoverable: true,
       emailNotifications: false,
@@ -118,6 +120,7 @@ router.get('/me/account', asyncHandler(async (req, res) => {
       emailActivityUpdates: false,
       emailMarketing: false,
       inAppNotifications: true,
+      notificationPreferences: normalizeNotificationPreferences(null),
     },
   });
 }));

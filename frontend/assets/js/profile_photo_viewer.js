@@ -1,43 +1,48 @@
 (() => {
   const placeholderPhoto = '/assets/images/profile_placeholder.svg';
+  const primaryNavigation = document.querySelector('.primary-navigation');
   const dialog = document.createElement('dialog');
   dialog.className = 'profile-photo-viewer';
-  dialog.setAttribute('aria-label', 'Profile photos');
+  dialog.classList.toggle('has-app-navigation', Boolean(primaryNavigation));
+  dialog.setAttribute('aria-labelledby', 'profile-photo-viewer-title');
 
+  const header = document.createElement('header');
+  header.className = 'profile-photo-viewer-header';
   const closeButton = document.createElement('button');
   closeButton.className = 'profile-photo-viewer-close';
   closeButton.type = 'button';
-  closeButton.setAttribute('aria-label', 'Close photos');
-  closeButton.textContent = '×';
-
-  const previousButton = document.createElement('button');
-  previousButton.className = 'profile-photo-viewer-nav profile-photo-viewer-previous';
-  previousButton.type = 'button';
-  previousButton.setAttribute('aria-label', 'Previous photo');
-  previousButton.textContent = '‹';
-
-  const nextButton = document.createElement('button');
-  nextButton.className = 'profile-photo-viewer-nav profile-photo-viewer-next';
-  nextButton.type = 'button';
-  nextButton.setAttribute('aria-label', 'Next photo');
-  nextButton.textContent = '›';
+  closeButton.setAttribute('aria-label', 'Back');
+  const backIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  backIcon.setAttribute('viewBox', '0 0 24 24');
+  backIcon.setAttribute('aria-hidden', 'true');
+  const backPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  backPath.setAttribute('d', 'M15 18l-6-6 6-6M20 12H9');
+  backIcon.append(backPath);
+  closeButton.append(backIcon);
+  const title = document.createElement('h2');
+  title.id = 'profile-photo-viewer-title';
+  title.textContent = 'Photos';
+  header.append(closeButton, title);
 
   const track = document.createElement('div');
   track.className = 'profile-photo-viewer-track';
   track.setAttribute('role', 'group');
-  track.setAttribute('aria-label', 'Swipe through profile photos');
+  track.setAttribute('aria-label', 'Profile photos');
 
-  const count = document.createElement('p');
-  count.className = 'profile-photo-viewer-count';
-  count.setAttribute('aria-live', 'polite');
+  const pagination = document.createElement('div');
+  pagination.className = 'profile-photo-viewer-count';
+  pagination.setAttribute('role', 'group');
+  pagination.setAttribute('aria-label', 'Choose a photo');
 
-  dialog.append(closeButton, previousButton, track, nextButton, count);
+  dialog.append(header, track, pagination);
   document.body.append(dialog);
 
-  let photoCount = 0;
   let currentIndex = 0;
+  let returnFocusTarget = null;
+  let navigationPlaceholder = null;
+  let photos = [];
 
-  function getPhotoUrls(profileOrUrls) {
+  const getPhotoUrls = (profileOrUrls) => {
     let sources = Array.isArray(profileOrUrls)
       ? profileOrUrls
       : profileOrUrls && Array.isArray(profileOrUrls.photoUrls)
@@ -54,37 +59,35 @@
         return false;
       }
     });
-  }
+  };
 
-  function updateControls() {
-    currentIndex = photoCount
-      ? Math.max(0, Math.min(photoCount - 1, Math.round(track.scrollLeft / Math.max(track.clientWidth, 1))))
-      : 0;
-    count.textContent = photoCount > 1 ? `${currentIndex + 1} / ${photoCount}` : '';
-    count.hidden = photoCount < 2;
-    previousButton.hidden = photoCount < 2;
-    nextButton.hidden = photoCount < 2;
-    previousButton.disabled = currentIndex === 0;
-    nextButton.disabled = currentIndex >= photoCount - 1;
-  }
+  const showPhoto = (index) => {
+    if (index < 0 || index >= photos.length) return;
+    currentIndex = index;
+    track.scrollTo({ left: track.children[currentIndex].offsetLeft, behavior: 'smooth' });
+    updatePagination();
+  };
 
-  function showPhoto(index) {
-    const slides = track.children;
-    if (index < 0 || index >= slides.length) return;
-    track.scrollTo({ left: slides[index].offsetLeft, behavior: 'smooth' });
-  }
+  const updatePagination = () => {
+    Array.from(pagination.children).forEach((dot, dotIndex) => {
+      if (dotIndex === currentIndex) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+  };
 
-  function open(profileOrUrls, startIndex = 0) {
-    const sources = getPhotoUrls(profileOrUrls);
-    if (!sources.length) return;
-
+  const renderPhotos = (sources, altText, activeIndex) => {
+    photos = sources;
     track.replaceChildren();
-    sources.forEach((source, index) => {
+    pagination.replaceChildren();
+    photos.forEach((source, index) => {
       const slide = document.createElement('div');
       slide.className = 'profile-photo-viewer-slide';
       const image = document.createElement('img');
-      image.alt = `Profile photo ${index + 1} of ${sources.length}`;
+      image.alt = typeof altText === 'function'
+        ? altText(index, photos.length)
+        : altText || `Profile photo ${index + 1} of ${photos.length}`;
       image.draggable = false;
+      image.loading = index === activeIndex ? 'eager' : 'lazy';
       image.src = source;
       image.addEventListener('error', () => {
         image.src = placeholderPhoto;
@@ -92,26 +95,60 @@
       }, { once: true });
       slide.append(image);
       track.append(slide);
-    });
 
-    photoCount = sources.length;
+      const dot = document.createElement('button');
+      dot.className = 'profile-photo-viewer-dot';
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Show photo ${index + 1} of ${photos.length}`);
+      dot.addEventListener('click', () => showPhoto(index));
+      pagination.append(dot);
+    });
+    pagination.hidden = photos.length < 2;
+  };
+
+  const moveNavigationIntoViewer = () => {
+    if (!primaryNavigation || navigationPlaceholder) return;
+    navigationPlaceholder = document.createComment('Primary navigation position');
+    primaryNavigation.parentNode.insertBefore(navigationPlaceholder, primaryNavigation);
+    dialog.append(primaryNavigation);
+  };
+
+  const restoreNavigation = () => {
+    if (!navigationPlaceholder) return;
+    navigationPlaceholder.parentNode.replaceChild(primaryNavigation, navigationPlaceholder);
+    navigationPlaceholder = null;
+  };
+
+  const open = (sources, startIndex = 0, altText = '') => {
+    photos = getPhotoUrls(sources);
+    if (!photos.length) return;
+    const requestedIndex = Number(startIndex);
+    currentIndex = Number.isInteger(requestedIndex)
+      ? Math.min(Math.max(requestedIndex, 0), photos.length - 1)
+      : 0;
+    renderPhotos(photos, altText, currentIndex);
+    returnFocusTarget = document.activeElement;
+    moveNavigationIntoViewer();
     if (!dialog.open) dialog.showModal();
-    currentIndex = Math.max(0, Math.min(sources.length - 1, Number(startIndex) || 0));
     track.scrollLeft = track.children[currentIndex].offsetLeft;
-    updateControls();
-    closeButton.focus({ preventScroll: true });
-  }
+    showPhoto(currentIndex);
+    closeButton.focus();
+  };
 
   closeButton.addEventListener('click', () => dialog.close());
-  previousButton.addEventListener('click', () => showPhoto(currentIndex - 1));
-  nextButton.addEventListener('click', () => showPhoto(currentIndex + 1));
-  track.addEventListener('scroll', updateControls, { passive: true });
+  track.addEventListener('scroll', () => {
+    const slideWidth = track.children[0] && track.children[0].getBoundingClientRect().width;
+    if (slideWidth) {
+      currentIndex = Math.min(Math.round(track.scrollLeft / slideWidth), photos.length - 1);
+      updatePagination();
+    }
+  }, { passive: true });
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft' && currentIndex > 0) {
       event.preventDefault();
       showPhoto(currentIndex - 1);
     }
-    if (event.key === 'ArrowRight' && currentIndex < photoCount - 1) {
+    if (event.key === 'ArrowRight' && currentIndex < photos.length - 1) {
       event.preventDefault();
       showPhoto(currentIndex + 1);
     }
@@ -119,6 +156,18 @@
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
+  dialog.addEventListener('close', () => {
+    restoreNavigation();
+    if (returnFocusTarget && returnFocusTarget.isConnected) returnFocusTarget.focus({ preventScroll: true });
+    returnFocusTarget = null;
+  });
+
+  if (primaryNavigation) {
+    primaryNavigation.addEventListener('click', (event) => {
+      if (!dialog.open || !(event.target instanceof Element)) return;
+      if (event.target.closest('a[data-section]')) dialog.close();
+    }, true);
+  }
 
   window.CGMProfilePhotoViewer = { getPhotoUrls, open };
 })();

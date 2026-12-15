@@ -14,6 +14,9 @@ if (profileForm) {
   const completedPanel = document.querySelector('[data-profile-complete]');
   const completedStart = document.querySelector('[data-profile-complete-start]');
   const dashboardHeading = document.querySelector('.dashboard-heading');
+  const focusedEditNav = document.querySelector('[data-focused-edit-nav]');
+  const focusedEditBack = document.querySelector('[data-focused-edit-back]');
+  const focusedEditCategory = document.querySelector('[data-focused-edit-category]');
   const progressTrack = document.querySelector('.onboarding-progress-track');
   const progressValue = document.querySelector('[data-onboarding-progress]');
   const title = document.querySelector('[data-onboarding-title]');
@@ -97,6 +100,8 @@ if (profileForm) {
   let showPhotoNavigationToMembers = true;
   let profileLoaded = false;
   let uploadingPhotos = false;
+  let focusedEditMode = false;
+  let focusedEditDirty = false;
   let verificationState = {
     phoneEnabled: false,
     phoneVerified: false,
@@ -119,7 +124,7 @@ if (profileForm) {
   }
 
   function getPhotoLimit() {
-    return profile && profile.photoLimit === 5 ? 5 : 3;
+    return profile && profile.photoLimit === 6 ? 6 : 3;
   }
 
   function setStep(index) {
@@ -374,6 +379,10 @@ if (profileForm) {
     const step = control.closest('[data-onboarding-step]');
     if (control.closest('[data-phone-verification]')) return;
     if (control.type === 'file' || control.dataset.choiceField) return;
+    if (focusedEditMode) {
+      focusedEditDirty = true;
+      profileMessage.textContent = 'Saving your change…';
+    }
     if (control instanceof HTMLInputElement
       || control instanceof HTMLTextAreaElement
       || control instanceof HTMLSelectElement) {
@@ -541,6 +550,8 @@ if (profileForm) {
         keepalive,
       });
       profile = result.profile;
+      focusedEditDirty = false;
+      if (focusedEditMode) profileMessage.textContent = 'Saved.';
       sessionStorage.removeItem('signupProfileDraft');
       refreshReview();
     });
@@ -704,6 +715,99 @@ if (profileForm) {
     syncChoiceFields();
   }
 
+  function directStepChild(step, element) {
+    let child = element;
+    while (child && child.parentElement !== step) child = child.parentElement;
+    return child;
+  }
+
+  function focusedFieldLabel(step, fieldName, controls) {
+    const control = controls[0];
+    const fieldLabel = [...step.querySelectorAll('label[for]')]
+      .find((label) => label.htmlFor === control.id);
+    const fieldRoot = directStepChild(step, control.closest('.choice-grid') || control);
+    const choiceLabel = fieldRoot && fieldRoot.previousElementSibling
+      && fieldRoot.previousElementSibling.classList.contains('choice-label')
+      ? fieldRoot.previousElementSibling
+      : null;
+    const label = fieldLabel || choiceLabel;
+    if (!label) return fieldName.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll('.label-hint').forEach((hint) => hint.remove());
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function showFocusedField(stepIndex, fieldName, focusName, requestedCategory, requestedTitle) {
+    const step = steps[stepIndex];
+    if (!step || !fieldName) return false;
+    const controls = [...step.querySelectorAll('[name]')]
+      .filter((control) => control.name === fieldName && !control.dataset.choiceField);
+    if (!controls.length) return false;
+
+    const visibleRoots = new Set();
+    const enhanced = choiceFields.find((entry) => entry.select.name === fieldName);
+    const keep = (element) => {
+      const root = element && directStepChild(step, element);
+      if (root) visibleRoots.add(root);
+    };
+    controls.forEach((control) => {
+      keep(control.closest('.choice-grid') || control.closest('label') || control);
+      const label = [...step.querySelectorAll('label[for]')]
+        .find((candidate) => candidate.htmlFor === control.id);
+      keep(label || control.closest('label'));
+    });
+
+    if (enhanced) enhanced.controls.forEach((control) => keep(control.closest('label')));
+    const firstControlRoot = directStepChild(
+      step,
+      controls[0].closest('.choice-grid') || controls[0].closest('label') || controls[0],
+    );
+    if (firstControlRoot && firstControlRoot.previousElementSibling
+      && firstControlRoot.previousElementSibling.classList.contains('choice-label')) {
+      keep(firstControlRoot.previousElementSibling);
+    }
+
+    if (fieldName === 'languages') {
+      ['[data-language-more]', '[data-language-more-options]'].forEach((selector) => {
+        const element = step.querySelector(selector);
+        if (element) {
+          keep(element);
+          if (element.matches('[data-language-more-options]')) element.hidden = false;
+        }
+      });
+    }
+    if (fieldName === 'interests') {
+      const customInterest = step.querySelector('[data-custom-interest]');
+      if (customInterest) keep(customInterest.closest('.interest-entry'));
+      keep(step.querySelector('[data-interest-entry-message]'));
+    }
+
+    [...step.children].forEach((child) => {
+      if (child.tagName !== 'LEGEND') child.hidden = !visibleRoots.has(child);
+    });
+    step.classList.add('profile-focused-fieldset');
+
+    const fieldLabel = requestedTitle || focusedFieldLabel(step, fieldName, controls);
+    const categoryNames = {
+      basics: 'Basics',
+      goals: 'Looking for',
+      lifestyle: 'Lifestyle',
+      family: 'Family',
+      interests: 'Interests',
+      bio: 'Bio',
+      career: 'Education and career',
+      partner: 'Partner preferences',
+    };
+    focusedEditMode = true;
+    document.body.classList.add('is-focused-profile-edit');
+    focusedEditNav.hidden = false;
+    focusedEditCategory.textContent = requestedCategory || categoryNames[focusName] || 'Profile';
+    title.textContent = fieldLabel;
+    description.hidden = true;
+    document.title = `${fieldLabel} — Come & Get Me`;
+    return true;
+  }
+
   function updateRangeLabels(changedName) {
     const minAge = profileForm.querySelector('[name="partnerAgeMin"]');
     const maxAge = profileForm.querySelector('[name="partnerAgeMax"]');
@@ -845,7 +949,7 @@ if (profileForm) {
     card.draggable = orderOnly;
     card.dataset.photoIndex = String(index);
     const image = document.createElement('img');
-    image.src = safePhotoUrl(url);
+    window.CGMImages.setImageUrl(image, url, { userId: profile && profile.userId });
     image.alt = index === 0 ? 'Main profile photo' : `Profile photo ${index + 1}`;
     image.loading = 'lazy';
     if (orderOnly) {
@@ -1024,16 +1128,6 @@ if (profileForm) {
     photoOrderStatus.textContent = message;
   }
 
-  function safePhotoUrl(value) {
-    if (typeof value !== 'string' || !value.trim()) return '';
-    try {
-      const url = new URL(value, window.location.origin);
-      return url.protocol === 'https:' || url.origin === window.location.origin ? url.href : '';
-    } catch {
-      return '';
-    }
-  }
-
   async function uploadPhotos() {
     const files = [...photosInput.files];
     if (!files.length) return;
@@ -1115,7 +1209,7 @@ if (profileForm) {
     setPhotoStatus('Preparing your cropped photo…');
     let objectUrl = '';
     try {
-      const imageResponse = await fetch(safePhotoUrl(currentUrl), { credentials: 'same-origin' });
+      const imageResponse = await fetch(window.CGMImages.resolveImageUrl(currentUrl), { credentials: 'same-origin' });
       if (imageResponse.status === 401) {
         window.location.replace('/pages/login.html');
         return;
@@ -1309,6 +1403,8 @@ if (profileForm) {
       resumeStep = phoneNumberStepIndex;
     }
     const requestedFocus = new URLSearchParams(window.location.search).get('focus');
+    const requestedField = new URLSearchParams(window.location.search).get('field');
+    const requestedTitle = new URLSearchParams(window.location.search).get('title');
     const focusedStep = profileEditFocusSteps[requestedFocus];
     const initialStep = requestedFocus === 'photos'
       ? verificationState.phoneEnabled && !verificationState.phoneVerified
@@ -1316,6 +1412,16 @@ if (profileForm) {
         : firstPhotoStepIndex
       : Number.isInteger(focusedStep) ? focusedStep : resumeStep;
     setStep(initialStep);
+    const requestedCategory = new URLSearchParams(window.location.search).get('category');
+    if (requestedField && !showFocusedField(
+      initialStep,
+      requestedField,
+      requestedFocus,
+      requestedCategory,
+      requestedTitle,
+    )) {
+      throw new Error('That profile detail could not be opened for editing. Please return to your profile and try again.');
+    }
     const showWelcome = new URLSearchParams(window.location.search).get('setup') === '1'
       && (!profile || (profile.onboardingComplete === false && savedStep <= 2));
     const showCompleted = new URLSearchParams(window.location.search).get('setup') === '1'
@@ -1346,6 +1452,21 @@ if (profileForm) {
     window.location.assign('/pages/app.html?section=meet_me');
   });
   backButton.addEventListener('click', moveBack);
+  focusedEditBack.addEventListener('click', async (event) => {
+    if (!focusedEditMode) return;
+    event.preventDefault();
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    focusedEditBack.setAttribute('aria-busy', 'true');
+    try {
+      if (focusedEditDirty) await saveStep(currentStep);
+      window.location.assign(focusedEditBack.href);
+    } catch (error) {
+      profileMessage.textContent = error.message || 'We could not save your change. Please try again.';
+    } finally {
+      focusedEditBack.removeAttribute('aria-busy');
+    }
+  });
   nextButton.addEventListener('click', () => moveForward(false));
   photosInput.addEventListener('change', uploadPhotos);
   addPhotosButton.addEventListener('click', () => photosInput.click());

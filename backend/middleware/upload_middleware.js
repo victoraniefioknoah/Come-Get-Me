@@ -4,7 +4,7 @@ const MAX_IDENTITY_RECORDING_BYTES = 20 * 1024 * 1024;
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 5, fields: 3, fieldSize: 5000, parts: 8 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 6, fields: 3, fieldSize: 5000, parts: 9 },
   fileFilter(req, file, callback) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
       const error = new Error('Upload a JPG, PNG, or WebP image.');

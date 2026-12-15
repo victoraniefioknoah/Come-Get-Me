@@ -307,6 +307,8 @@ const updateMember = asyncHandler(async (req, res) => {
     .select('name email role isActive emailVerified suspendedUntil');
   if (!user) return res.status(404).json({ error: 'The member was not found.' });
   await logActivity(req, 'member.updated', 'user', String(user._id), updates);
+  emitToAdmin(req, 'admin:member-updated', { userId: String(user._id) });
+  emitToUser(req, user._id, 'profile:updated', { userId: String(user._id) });
   res.json({ member: user });
 });
 
@@ -331,6 +333,8 @@ const suspendMember = asyncHandler(async (req, res) => {
   ).select('name email role isActive suspendedUntil');
   if (!user) return res.status(404).json({ error: 'The member was not found or is an administrator.' });
   await logActivity(req, 'member.suspended', 'user', String(user._id), { suspendedUntil, reason });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(user._id) });
+  emitToUser(req, user._id, 'profile:updated', { userId: String(user._id) });
   res.json({ member: user });
 });
 
@@ -356,6 +360,8 @@ const restoreMember = asyncHandler(async (req, res) => {
     return res.status(404).json({ error: 'The member was not found.' });
   }
   await logActivity(req, 'member.restored', 'user', String(user._id));
+  emitToAdmin(req, 'admin:member-updated', { userId: String(user._id) });
+  emitToUser(req, user._id, 'profile:updated', { userId: String(user._id) });
   res.json({ member: user });
 });
 
@@ -378,6 +384,8 @@ const updateProfile = asyncHandler(async (req, res) => {
   );
   if (!profile) return res.status(404).json({ error: 'The member profile was not found.' });
   await logActivity(req, 'profile.updated', 'profile', String(profile._id), { userId: req.params.userId, fields: Object.keys(updates) });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(profile.userId) });
+  emitToMembers(req, 'profile:updated', { userId: String(profile.userId) });
   res.json({ profile: safeProfile(profile) });
 });
 
@@ -398,6 +406,8 @@ const removeMemberPhoto = asyncHandler(async (req, res) => {
   await profile.save();
   await removeProfileImage(removedFileName);
   await logActivity(req, 'profile.photo.removed', 'profile', String(profile._id), { userId: req.params.userId, photoIndex });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(profile.userId) });
+  emitToMembers(req, 'profile:updated', { userId: String(profile.userId) });
   res.json({ photoFileNames: remaining, photoUrl: profile.photoUrl });
 });
 
@@ -431,7 +441,12 @@ const listPosts = asyncHandler(async (req, res) => {
       { $group: { _id: '$postId', count: { $sum: 1 } } },
     ]),
     PostLike.aggregate([
-      { $match: { postId: { $in: postIds } } },
+      {
+        $match: {
+          postId: { $in: postIds },
+          $or: [{ reaction: 'like' }, { reaction: { $exists: false } }],
+        },
+      },
       { $group: { _id: '$postId', count: { $sum: 1 } } },
     ]),
   ]);
@@ -499,6 +514,8 @@ const updatePost = asyncHandler(async (req, res) => {
   const post = await Post.findByIdAndUpdate(req.params.postId, { $set: update }, { new: true, runValidators: true });
   if (!post) return res.status(404).json({ error: 'The post was not found.' });
   await logActivity(req, 'post.updated', 'post', String(post._id), Object.keys(update));
+  emitToMembers(req, 'feed:updated', { type: 'post-updated', postId: String(post._id) });
+  emitToAdmin(req, 'feed:updated', { type: 'post-updated', postId: String(post._id) });
   res.json({ post: { id: String(post._id), content: post.content, deleted: Boolean(post.deletedAt) } });
 });
 
@@ -555,6 +572,8 @@ const updateComment = asyncHandler(async (req, res) => {
   );
   if (!comment) return res.status(404).json({ error: 'The comment was not found.' });
   await logActivity(req, 'comment.updated', 'comment', String(comment._id), { deleted: req.body.deleted });
+  emitToMembers(req, 'feed:updated', { type: 'comment-updated', commentId: String(comment._id) });
+  emitToAdmin(req, 'feed:updated', { type: 'comment-updated', commentId: String(comment._id) });
   res.json({ comment: { id: String(comment._id), deleted: Boolean(comment.deletedAt) } });
 });
 
@@ -796,6 +815,8 @@ const updateWebsiteCopy = asyncHandler(async (req, res) => {
   await logActivity(req, 'website-copy.updated', 'platform', 'website', {
     changedEntries: settings.onboardingCopy.length,
   });
+  emitToMembers(req, 'platform:settings-updated', { type: 'website-copy' });
+  emitToAdmin(req, 'platform:settings-updated', { type: 'website-copy' });
   res.set('Cache-Control', 'no-store, private');
   res.json({ saved: settings.onboardingCopy.length });
 });
@@ -826,6 +847,8 @@ const updateSettings = asyncHandler(async (req, res) => {
     { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
   );
   await logActivity(req, 'settings.updated', 'platform', 'default', { fields: Object.keys(updates).filter((key) => key !== 'updatedBy') });
+  emitToMembers(req, 'platform:settings-updated', { type: 'settings' });
+  emitToAdmin(req, 'platform:settings-updated', { type: 'settings' });
   res.json({
     settings: {
       registrationEnabled: settings.registrationEnabled,

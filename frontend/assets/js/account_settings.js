@@ -23,6 +23,10 @@
   const accountActionDialog = section.querySelector('[data-account-action-dialog]');
   const accountActionForm = section.querySelector('[data-account-action-form]');
   const accountActionStatus = section.querySelector('[data-account-action-status]');
+  const accountActionPassword = accountActionForm.elements.password;
+  const accountActionPasswordToggle = accountActionForm.querySelector('[data-password-toggle]');
+  const appVersionLabel = section.querySelector('[data-app-version]');
+  const appVersionValue = section.querySelector('[data-app-version-value]');
   const emailPreferenceFields = [
     'emailMatchNotifications',
     'emailMessageNotifications',
@@ -34,6 +38,7 @@
   let twoFactorChallengeId = '';
   let twoFactorAction = 'enable';
   let accountAction = '';
+  let appVersionLoaded = false;
 
   async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -72,6 +77,28 @@
       setStatus(error.message || 'We could not load your account settings. Please try again.', true);
     } finally {
       loading = false;
+    }
+  }
+
+  async function loadAppVersion() {
+    if (appVersionLoaded) return;
+    appVersionLoaded = true;
+    try {
+      const response = await fetch('/api/public/app-info', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error(`App version request failed with status ${response.status}.`);
+      const payload = await response.json();
+      if (!payload || typeof payload.version !== 'string' || !payload.version.trim()) {
+        throw new Error('The app version response was invalid.');
+      }
+      appVersionValue.textContent = payload.version.trim();
+      appVersionLabel.hidden = false;
+    } catch (error) {
+      console.error('Unable to load the app version:', error);
+      appVersionLabel.textContent = 'App version unavailable';
+      appVersionLabel.hidden = false;
     }
   }
 
@@ -123,14 +150,68 @@
     }
   });
 
-  section.querySelector('[data-contact-settings-open]').addEventListener('click', () => {
+  const enablePushBtn = section.querySelector('[data-enable-browser-push]');
+  const browserPushStatusEl = section.querySelector('[data-browser-push-status]');
+  const pushPrefFields = ['postReactions', 'comments', 'commentLikes', 'replies', 'mentions'];
+  const feedEmailPrefFields = ['postReactionsDigest', 'comments', 'commentLikesDigest', 'replies', 'mentions'];
+
+  function syncBrowserPushLabel() {
+    if (!browserPushStatusEl) return;
+    if (!window.CGMPushNotifications || !window.CGMPushNotifications.isSupported()) {
+      browserPushStatusEl.textContent = 'Not supported in this browser.';
+      if (enablePushBtn) enablePushBtn.disabled = true;
+      return;
+    }
+    const perm = window.Notification.permission;
+    browserPushStatusEl.textContent = perm === 'granted'
+      ? 'Browser notifications are enabled.'
+      : perm === 'denied'
+        ? 'Blocked in browser settings.'
+        : 'Off until you enable browser alerts.';
+  }
+
+  if (enablePushBtn) {
+    enablePushBtn.addEventListener('click', async () => {
+      if (!window.CGMPushNotifications) return;
+      enablePushBtn.disabled = true;
+      const result = await window.CGMPushNotifications.enableBrowserNotifications();
+      if (browserPushStatusEl) browserPushStatusEl.textContent = result.message;
+      enablePushBtn.disabled = false;
+    });
+  }
+
+  section.querySelector('[data-contact-settings-open]').addEventListener('click', async () => {
     if (!account) return;
     emailPreferenceFields.forEach((field) => {
       contactForm.elements[field].checked = account.settings[field];
     });
     contactForm.elements.inAppNotifications.checked = account.settings.inAppNotifications;
+    const prefs = account.settings.notificationPreferences || {};
+    const push = prefs.push || {};
+    const email = prefs.email || {};
+    pushPrefFields.forEach((field) => {
+      if (contactForm.elements[`push_${field}`]) contactForm.elements[`push_${field}`].checked = push[field] !== false;
+    });
+    feedEmailPrefFields.forEach((field) => {
+      if (contactForm.elements[`email_${field}`]) contactForm.elements[`email_${field}`].checked = Boolean(email[field]);
+    });
+    syncBrowserPushLabel();
     contactStatus.textContent = '';
     contactDialog.showModal();
+    try {
+      const payload = await request('/api/notifications/preferences', { cache: 'no-store' });
+      if (payload && payload.preferences) {
+        account.settings.notificationPreferences = payload.preferences;
+        pushPrefFields.forEach((field) => {
+          if (contactForm.elements[`push_${field}`]) contactForm.elements[`push_${field}`].checked = Boolean(payload.preferences.push?.[field]);
+        });
+        feedEmailPrefFields.forEach((field) => {
+          if (contactForm.elements[`email_${field}`]) contactForm.elements[`email_${field}`].checked = Boolean(payload.preferences.email?.[field]);
+        });
+      }
+    } catch {
+      // Keep cached preferences if refresh fails.
+    }
   });
 
   section.querySelector('[data-contact-settings-cancel]').addEventListener('click', () => contactDialog.close());
@@ -150,8 +231,22 @@
       changes.emailNotifications = changes.emailMatchNotifications
         || changes.emailMessageNotifications
         || changes.emailActivityUpdates;
-      await saveProfileSettings(changes);
-      Object.assign(account.settings, changes);
+      const push = {};
+      const email = {};
+      pushPrefFields.forEach((field) => {
+        if (contactForm.elements[`push_${field}`]) push[field] = Boolean(contactForm.elements[`push_${field}`].checked);
+      });
+      feedEmailPrefFields.forEach((field) => {
+        if (contactForm.elements[`email_${field}`]) email[field] = Boolean(contactForm.elements[`email_${field}`].checked);
+      });
+      await Promise.all([
+        saveProfileSettings(changes),
+        request('/api/notifications/preferences', {
+          method: 'PUT',
+          body: JSON.stringify({ push, email }),
+        }),
+      ]);
+      Object.assign(account.settings, changes, { notificationPreferences: { push, email } });
       contactDialog.close();
     } catch (error) {
       contactStatus.textContent = error.message || 'We could not save your contact settings. Please try again.';
@@ -243,6 +338,13 @@
   section.querySelector('[data-account-delete-open]').addEventListener('click', () => openAccountAction('delete'));
   section.querySelector('[data-account-deactivate]').addEventListener('click', () => openAccountAction('deactivate'));
   section.querySelector('[data-account-action-cancel]').addEventListener('click', () => accountActionDialog.close());
+  accountActionDialog.addEventListener('close', () => {
+    accountActionPassword.type = 'password';
+    accountActionPasswordToggle.querySelector('[data-password-icon="hidden"]').hidden = false;
+    accountActionPasswordToggle.querySelector('[data-password-icon="visible"]').hidden = true;
+    accountActionPasswordToggle.setAttribute('aria-label', 'Show account password');
+    accountActionPasswordToggle.setAttribute('aria-pressed', 'false');
+  });
 
   function openAccountAction(action) {
     accountAction = action;
@@ -254,8 +356,8 @@
       ? 'This permanently deletes your account and associated profile data. This can’t be undone.'
       : 'Your profile will be hidden until you sign in again. Your account data will be kept.';
     section.querySelector('[data-account-password-label]').hidden = false;
-    accountActionForm.elements.password.required = true;
-    accountActionForm.elements.password.value = '';
+    accountActionPassword.required = true;
+    accountActionPassword.value = '';
     accountActionStatus.textContent = '';
     section.querySelector('[data-account-action-confirm]').textContent = deleting ? 'Delete account' : 'Deactivate';
     accountActionDialog.showModal();
@@ -289,7 +391,9 @@
 
   let loaded = false;
   document.addEventListener('app:account-view', (event) => {
-    if (!event.detail.active || loaded) return;
+    if (!event.detail.active) return;
+    loadAppVersion();
+    if (loaded) return;
     loaded = true;
     loadAccount();
   });
@@ -302,5 +406,19 @@
   if (new URLSearchParams(window.location.search).get('view') === 'account') {
     loaded = true;
     loadAccount();
+    loadAppVersion();
+  }
+
+  if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
+    let accountRefreshTimer = null;
+    const refreshAccountLive = () => {
+      if (!loaded) return;
+      clearTimeout(accountRefreshTimer);
+      accountRefreshTimer = setTimeout(() => {
+        loadAccount();
+      }, 300);
+    };
+    window.AppRealtime.on('profile:updated', refreshAccountLive);
+    window.AppRealtime.on('account:updated', refreshAccountLive);
   }
 })();

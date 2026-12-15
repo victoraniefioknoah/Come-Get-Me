@@ -3,6 +3,7 @@ const ContactDetectionLog = require('../models/contact_detection_log');
 const Message = require('../models/message');
 const { detectContactInfo } = require('../utils/contact_detection');
 const { emitToAdmin } = require('./realtime_service');
+const { emitBadgeCounts } = require('./badge_counts_service');
 
 const SUSPICIOUS_LINK_PATTERN = /(?:https?:\/\/|www\.)/gi;
 const FINANCIAL_SOLICITATION_PATTERN = /\b(?:wire transfer|gift card|crypto(?:currency)? investment|send (?:me )?money|bank details|cash app|western union)\b/i;
@@ -125,6 +126,7 @@ function publicMessage(message, { includeReadAt = false } = {}) {
 function emitMessage(io, message) {
   if (!io) return;
   io.to(`user:${String(message.recipientId)}`).emit('new-message', publicMessage(message));
+  emitBadgeCounts(io, message.recipientId);
 }
 
 function getIceServers(userId, now = Date.now()) {

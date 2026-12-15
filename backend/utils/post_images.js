@@ -26,9 +26,30 @@ function getUploadedPostImages(req) {
   return [...images, ...legacyImage, ...singleImage];
 }
 
+function parseKeptPostImageIndexes(value, imageCount) {
+  if (value === undefined) return { value: null };
+  let indexes = value;
+  if (typeof value === 'string') {
+    try {
+      indexes = JSON.parse(value);
+    } catch {
+      return { error: 'Choose valid photos to keep.' };
+    }
+  }
+  if (
+    !Array.isArray(indexes)
+    || indexes.some((index) => !Number.isSafeInteger(index) || index < 0 || index >= imageCount)
+    || new Set(indexes).size !== indexes.length
+  ) {
+    return { error: 'Choose valid photos to keep.' };
+  }
+  return { value: indexes };
+}
+
 module.exports = {
   getPostImageFileName,
   getPostImageFileNames,
   getUploadedPostImages,
   MAX_POST_IMAGES,
+  parseKeptPostImageIndexes,
 };

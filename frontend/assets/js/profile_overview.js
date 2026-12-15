@@ -2,12 +2,15 @@
 (() => {
   const section = document.querySelector('[data-profile-section]');
   if (!section) return;
+  const FREE_PROFILE_PHOTO_LIMIT = 3;
+  const TOTAL_PROFILE_PHOTO_SLOTS = 6;
 
   const editContent = section.querySelector('[data-profile-edit-content]');
   const previewPanel = section.querySelector('[data-profile-preview-panel]');
   const editPanel = section.querySelector('[data-profile-edit-panel]');
   const profileTabs = section.querySelector('.profile-view-tabs');
   const profileTitle = section.querySelector('#profile-view-title');
+  const publicProfileMenu = document.querySelector('[data-public-profile-menu]');
   const sectionHeading = document.querySelector('[data-section-title]');
   const tabs = [...section.querySelectorAll('[data-profile-tab]')];
   const status = section.querySelector('[data-profile-status]');
@@ -17,14 +20,13 @@
   const homePhoto = section.querySelector('[data-profile-home-photo]');
   const homeName = section.querySelector('[data-profile-home-name]');
   const homeVerification = section.querySelector('[data-profile-home-verification]');
+  const homeVerificationMark = section.querySelector('[data-profile-home-verification-mark]');
   const homePreview = section.querySelector('[data-profile-home-preview]');
   const photoManager = document.querySelector('[data-profile-photo-manager]');
   const photoManagerClose = photoManager && photoManager.querySelector('[data-photo-manager-close]');
   const photoManagerSavedHeading = photoManager && photoManager.querySelector('[data-photo-manager-saved-heading]');
   const photoManagerSaved = photoManager && photoManager.querySelector('[data-photo-manager-saved]');
   const photoManagerEmpty = photoManager && photoManager.querySelector('[data-photo-manager-empty]');
-  const photoManagerPendingHeading = photoManager && photoManager.querySelector('[data-photo-manager-pending-heading]');
-  const photoManagerPending = photoManager && photoManager.querySelector('[data-photo-manager-pending]');
   const photoManagerInput = photoManager && photoManager.querySelector('[data-photo-manager-input]');
   const photoManagerLimit = photoManager && photoManager.querySelector('[data-photo-manager-limit]');
   const photoManagerStatus = photoManager && photoManager.querySelector('[data-photo-manager-status]');
@@ -37,7 +39,8 @@
   let currentProfile = null;
   let currentUser = null;
   let membershipPlan = 'free';
-  let pendingPhotoFiles = [];
+  let photoManagerOrder = null;
+  let requestedPhotoSlot = null;
   let photoPreviewUrls = [];
   let photoManagerBusy = false;
 
@@ -257,14 +260,15 @@
       photoButton.disabled = source === placeholderPhoto;
       photoButton.setAttribute('aria-label', `View profile photo ${index + 1} full size`);
       const image = document.createElement('img');
-      image.src = source;
       image.alt = source === placeholderPhoto ? 'No profile photo added' : `Profile photo ${index + 1}`;
       image.loading = 'lazy';
-      image.addEventListener('error', () => {
-        if (image.src.endsWith(placeholderPhoto)) return;
-        image.src = placeholderPhoto;
-        card.classList.add('is-placeholder');
-        photoButton.disabled = true;
+      window.CGMImages.setImageUrl(image, source, {
+        userId: profile.userId,
+        fallback: placeholderPhoto,
+        onError: () => {
+          card.classList.add('is-placeholder');
+          photoButton.disabled = true;
+        },
       });
       photoButton.append(image);
       photoButton.addEventListener('click', () => {
@@ -424,13 +428,30 @@
   }
 
   function appendEditablePhotoGallery(container, profile) {
-    const gallery = document.createElement('div');
-    gallery.className = 'profile-editor-photo-gallery';
-    gallery.setAttribute('aria-label', 'Profile photos');
+    const photoSection = document.createElement('section');
+    photoSection.className = 'profile-editor-photo-section';
+    photoSection.setAttribute('aria-labelledby', 'profile-editor-photo-heading');
+    const toolbar = document.createElement('div');
+    toolbar.className = 'profile-editor-photo-toolbar';
+    const heading = document.createElement('h3');
+    heading.id = 'profile-editor-photo-heading';
+    heading.textContent = 'Photos';
     const photos = Array.isArray(profile.photoUrls) ? profile.photoUrls.filter(Boolean) : [];
     if (!photos.length && profile.photoUrl) photos.push(profile.photoUrl);
+    const editPhotos = document.createElement('button');
+    editPhotos.className = 'profile-editor-photo-action';
+    editPhotos.type = 'button';
+    editPhotos.dataset.photoManagerOpen = 'true';
+    editPhotos.setAttribute('aria-label', photos.length ? 'Edit photos' : 'Add a photo');
+    editPhotos.append(document.createTextNode(photos.length ? 'Edit photos' : 'Add a photo'));
+    editPhotos.append(createProfileIcon('edit', 'profile-editor-photo-edit-icon'));
+    toolbar.append(heading, editPhotos);
+
+    const gallery = document.createElement('div');
+    gallery.className = 'profile-editor-photo-gallery';
+    gallery.setAttribute('role', 'group');
+    gallery.setAttribute('aria-label', 'Profile photos');
     const photoSources = photos.length ? photos : [placeholderPhoto];
-    const actionIndex = Math.min(1, photoSources.length - 1);
 
     photoSources.forEach((source, index) => {
       const card = document.createElement('figure');
@@ -441,33 +462,25 @@
       photoButton.disabled = source === placeholderPhoto;
       photoButton.setAttribute('aria-label', `View profile photo ${index + 1} full size`);
       const image = document.createElement('img');
-      image.src = source;
       image.alt = source === placeholderPhoto ? 'No profile photo added' : `Profile photo ${index + 1}`;
       image.loading = 'lazy';
-      image.addEventListener('error', () => {
-        if (image.src.endsWith(placeholderPhoto)) return;
-        image.src = placeholderPhoto;
-        card.classList.add('is-placeholder');
-        photoButton.disabled = true;
+      window.CGMImages.setImageUrl(image, source, {
+        userId: profile.userId,
+        fallback: placeholderPhoto,
+        onError: () => {
+          card.classList.add('is-placeholder');
+          photoButton.disabled = true;
+        },
       });
       photoButton.append(image);
       photoButton.addEventListener('click', () => {
         window.CGMProfilePhotoViewer.open(photoSources, index);
       });
       card.append(photoButton);
-      if (index === actionIndex) {
-        const editPhotos = document.createElement('button');
-        editPhotos.className = 'profile-editor-photo-action';
-        editPhotos.type = 'button';
-        editPhotos.dataset.photoManagerOpen = 'true';
-        editPhotos.setAttribute('aria-label', photos.length ? 'Edit photos' : 'Add a photo');
-        editPhotos.append(document.createTextNode(photos.length ? 'Edit photos' : 'Add a photo'));
-        editPhotos.append(createProfileIcon('edit', 'profile-editor-photo-edit-icon'));
-        card.append(editPhotos);
-      }
       gallery.append(card);
     });
-    container.append(gallery);
+    photoSection.append(toolbar, gallery);
+    container.append(photoSection);
   }
 
   function getProfilePhotoUrls(profile = currentProfile) {
@@ -483,6 +496,29 @@
     photoPreviewUrls = [];
   }
 
+  function getPhotoManagerItems() {
+    const photos = getProfilePhotoUrls();
+    if (!photoManagerOrder) {
+      return [
+        ...photos.map((source, savedIndex) => ({ type: 'saved', savedIndex, source })),
+        ...Array(Math.max(0, TOTAL_PROFILE_PHOTO_SLOTS - photos.length)).fill(null),
+      ];
+    }
+    return photoManagerOrder.map((item) => {
+      if (!item || item.type !== 'saved') return item;
+      return { ...item, source: photos[item.savedIndex] || '' };
+    });
+  }
+
+  function ensurePhotoManagerOrder() {
+    if (!photoManagerOrder) photoManagerOrder = getPhotoManagerItems();
+    return photoManagerOrder;
+  }
+
+  function getPendingPhotoCount(items = getPhotoManagerItems()) {
+    return items.filter((item) => item && item.type === 'pending').length;
+  }
+
   function setPhotoManagerStatus(message, isError = false) {
     if (!photoManagerStatus) return;
     photoManagerStatus.textContent = message;
@@ -490,64 +526,165 @@
   }
 
   function renderPhotoManager() {
-    if (!photoManager || !photoManagerSaved || !photoManagerPending) return;
+    if (!photoManager || !photoManagerSaved) return;
     clearPhotoPreviewUrls();
     const photos = getProfilePhotoUrls();
+    const items = getPhotoManagerItems();
     photoManagerSaved.replaceChildren();
-    photoManagerPending.replaceChildren();
-    photos.forEach((source, index) => {
-      const card = document.createElement('figure');
-      card.className = 'profile-photo-manager-card';
-      const image = document.createElement('img');
-      image.src = source;
-      image.alt = `Profile photo ${index + 1}`;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'profile-photo-manager-remove';
-      remove.dataset.photoManagerRemoveSaved = String(index);
-      remove.setAttribute('aria-label', `Remove profile photo ${index + 1}`);
-      remove.textContent = '×';
-      card.append(image, remove);
-      photoManagerSaved.append(card);
-    });
-    pendingPhotoFiles.forEach((file, index) => {
-      const card = document.createElement('figure');
-      card.className = 'profile-photo-manager-card is-pending';
-      const image = document.createElement('img');
-      const previewUrl = window.URL.createObjectURL(file);
-      photoPreviewUrls.push(previewUrl);
-      image.src = previewUrl;
-      image.alt = `Selected photo ${index + 1}`;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'profile-photo-manager-remove';
-      remove.dataset.photoManagerRemovePending = String(index);
-      remove.setAttribute('aria-label', `Remove selected photo ${index + 1}`);
-      remove.textContent = '×';
-      card.append(image, remove);
-      photoManagerPending.append(card);
+    const photoLimit = membershipPlan === 'premium'
+      ? TOTAL_PROFILE_PHOTO_SLOTS
+      : FREE_PROFILE_PHOTO_LIMIT;
+    items.forEach((item, index) => {
+      if (item) {
+        const card = document.createElement('figure');
+        card.className = 'profile-photo-manager-card';
+        card.dataset.photoManagerItemIndex = String(index);
+        const image = document.createElement('img');
+        if (item.type === 'pending') {
+          card.classList.add('is-pending');
+          const previewUrl = window.URL.createObjectURL(item.file);
+          photoPreviewUrls.push(previewUrl);
+          image.src = previewUrl;
+          image.alt = `Selected profile photo ${index + 1}`;
+        } else {
+          window.CGMImages.setImageUrl(image, item.source, { userId: currentProfile.userId });
+          image.alt = `Profile photo ${index + 1}`;
+        }
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'profile-photo-manager-remove';
+        if (item.type === 'pending') {
+          remove.dataset.photoManagerRemovePending = String(index);
+          remove.setAttribute('aria-label', `Remove selected photo ${index + 1}`);
+        } else {
+          remove.dataset.photoManagerRemoveSaved = String(item.savedIndex);
+          remove.setAttribute('aria-label', `Remove profile photo ${index + 1}`);
+        }
+        remove.textContent = '×';
+        card.append(image, remove);
+        photoManagerSaved.append(card);
+        return;
+      }
+
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'profile-photo-manager-card profile-photo-manager-empty-slot';
+      slot.dataset.photoManagerSlotIndex = String(index);
+      const premiumOnly = membershipPlan !== 'premium' && index >= FREE_PROFILE_PHOTO_LIMIT;
+      if (premiumOnly) {
+        slot.classList.add('profile-photo-manager-premium-slot');
+        slot.disabled = true;
+        slot.setAttribute('aria-label', `Photo slot ${index + 1}, Premium only`);
+      } else {
+        slot.dataset.photoManagerChooseSlot = String(index);
+        slot.setAttribute('aria-label', `Add profile photo ${index + 1}`);
+      }
+      const addIcon = document.createElement('span');
+      addIcon.setAttribute('aria-hidden', 'true');
+      if (premiumOnly) {
+        const lock = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        lock.setAttribute('viewBox', '0 0 24 24');
+        lock.setAttribute('aria-hidden', 'true');
+        const body = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        body.setAttribute('x', '5');
+        body.setAttribute('y', '10');
+        body.setAttribute('width', '14');
+        body.setAttribute('height', '11');
+        body.setAttribute('rx', '2');
+        const shackle = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        shackle.setAttribute('d', 'M8 10V7a4 4 0 0 1 8 0v3');
+        lock.append(body, shackle);
+        addIcon.append(lock);
+        const premiumLabel = document.createElement('small');
+        premiumLabel.textContent = 'Premium';
+        slot.append(addIcon, premiumLabel);
+      } else {
+        addIcon.textContent = '+';
+        slot.append(addIcon);
+      }
+      photoManagerSaved.append(slot);
     });
 
-    const photoLimit = membershipPlan === 'premium' ? 5 : 3;
-    const total = photos.length + pendingPhotoFiles.length;
-    if (photoManagerSavedHeading) photoManagerSavedHeading.hidden = photos.length === 0;
-    if (photoManagerEmpty) photoManagerEmpty.hidden = photos.length > 0 || pendingPhotoFiles.length > 0;
-    if (photoManagerPendingHeading) photoManagerPendingHeading.hidden = pendingPhotoFiles.length === 0;
+    const pendingCount = getPendingPhotoCount(items);
+    const total = items.filter(Boolean).length;
+    if (photoManagerSavedHeading) photoManagerSavedHeading.hidden = false;
+    if (photoManagerEmpty) photoManagerEmpty.hidden = total > 0;
     if (photoManagerLimit) {
-      photoManagerLimit.textContent = `You can add up to ${photoLimit} profile photos.`;
+      photoManagerLimit.textContent = membershipPlan === 'premium'
+        ? `Premium: up to ${photoLimit} photos.`
+        : `Free: up to ${photoLimit} photos.`;
     }
     if (photoManagerChoose) photoManagerChoose.disabled = photoManagerBusy || total >= photoLimit;
-    if (photoManagerSave) photoManagerSave.disabled = photoManagerBusy || pendingPhotoFiles.length === 0;
+    if (photoManagerSave) photoManagerSave.disabled = photoManagerBusy || pendingCount === 0;
     if (photoManagerSaved) {
-      photoManagerSaved.querySelectorAll('[data-photo-manager-remove-saved]').forEach((button) => {
+      photoManagerSaved.querySelectorAll('.profile-photo-manager-remove').forEach((button) => {
         button.disabled = photoManagerBusy;
       });
     }
-    if (photoManagerPending) {
-      photoManagerPending.querySelectorAll('[data-photo-manager-remove-pending]').forEach((button) => {
-        button.disabled = photoManagerBusy;
+  }
+
+  async function reorderSavedPhotos(order) {
+    const photos = getProfilePhotoUrls();
+    if (photoManagerBusy || !Array.isArray(order) || order.length !== photos.length
+      || order.every((index, position) => index === position)) return;
+    photoManagerBusy = true;
+    renderPhotoManager();
+    setPhotoManagerStatus('Saving photo order…');
+    try {
+      const response = await fetch('/api/profiles/me/photos/order', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order }),
       });
+      if (response.status === 401) {
+        window.location.replace('/pages/login.html');
+        throw new Error('Please sign in again to continue.');
+      }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'We could not reorder your photos.');
+      if (!result.profile) throw new Error('Your photos were reordered, but we could not refresh your profile.');
+      photoManagerOrder = null;
+      renderOwnProfile(result.profile, currentUser);
+      window.dispatchEvent(new CustomEvent('app:profile-updated', {
+        detail: { userId: currentUser && currentUser.id ? String(currentUser.id) : '', photoUpdated: true },
+      }));
+      setPhotoManagerStatus('Photo order saved.');
+    } catch (error) {
+      photoManagerOrder = null;
+      setPhotoManagerStatus(error.message || 'We could not reorder your photos. Please try again.', true);
+    } finally {
+      photoManagerBusy = false;
+      renderPhotoManager();
     }
+  }
+
+  function reorderPhotoManagerItems(fromIndex, toIndex) {
+    if (photoManagerBusy || fromIndex === toIndex) return;
+    const items = ensurePhotoManagerOrder();
+    if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)
+      || fromIndex < 0 || toIndex < 0 || fromIndex >= items.length || toIndex >= items.length
+      || !items[fromIndex] || (membershipPlan !== 'premium' && toIndex >= FREE_PROFILE_PHOTO_LIMIT)) return;
+    const [moved] = items.splice(fromIndex, 1);
+    items.splice(toIndex, 0, moved);
+    photoManagerOrder = items;
+    if (getPendingPhotoCount(items)) {
+      renderPhotoManager();
+      setPhotoManagerStatus('Photo order will be saved when you add the selected photos.');
+      return;
+    }
+    const savedItems = items.filter((item) => item && item.type === 'saved');
+    photoManagerOrder = [
+      ...savedItems,
+      ...Array(Math.max(0, TOTAL_PROFILE_PHOTO_SLOTS - savedItems.length)).fill(null),
+    ];
+    const savedOrder = savedItems.map((item) => item.savedIndex);
+    if (savedOrder.every((index, position) => index === position)) {
+      photoManagerOrder = null;
+      renderPhotoManager();
+      return;
+    }
+    reorderSavedPhotos(savedOrder);
   }
 
   function openPhotoManager() {
@@ -567,31 +704,49 @@
     addPhotoLink.hidden = false;
     if (homePhoto) {
       const photo = getProfilePhotoUrls(currentProfile)[0] || placeholderPhoto;
-      homePhoto.src = photo;
+      window.CGMImages.setImageUrl(homePhoto, photo, {
+        userId: currentProfile.userId,
+        fallback: placeholderPhoto,
+      });
       homePhoto.alt = photo === placeholderPhoto
         ? 'Add a profile photo'
         : `${user && user.name ? user.name : 'Your'} profile photo`;
-      homePhoto.onerror = () => {
-        homePhoto.onerror = null;
-        homePhoto.src = placeholderPhoto;
-        homePhoto.alt = 'Add a profile photo';
-      };
     }
     if (homeName) homeName.textContent = user && user.name ? user.name : 'My Profile';
-    if (homeVerification) homeVerification.hidden = !currentProfile.faceVerifiedAt;
+    if (homeVerification) {
+      homeVerification.hidden = !currentProfile.faceVerifiedAt;
+      if (currentProfile.faceVerifiedAt) window.CGMVerifiedBadge?.attachInfoTrigger(homeVerification);
+    }
+    if (homeVerificationMark) {
+      homeVerificationMark.hidden = !currentProfile.faceVerifiedAt;
+      if (currentProfile.faceVerifiedAt) {
+        homeVerificationMark.removeAttribute('aria-hidden');
+        window.CGMVerifiedBadge?.attachInfoTrigger(homeVerificationMark);
+      } else {
+        homeVerificationMark.setAttribute('aria-hidden', 'true');
+      }
+    }
     editContent.replaceChildren(buildPresentation(currentProfile, user, true));
     biographyControls = [];
     previewPanel.replaceChildren(buildPresentation(currentProfile, user, false));
   }
 
   async function uploadPendingPhotos() {
-    if (!photoManagerInput || photoManagerBusy || !pendingPhotoFiles.length) return;
+    const items = getPhotoManagerItems();
+    const pendingItems = items.filter((item) => item && item.type === 'pending');
+    if (!photoManagerInput || photoManagerBusy || !pendingItems.length) return;
+    const existingPhotoCount = getProfilePhotoUrls().length;
+    const desiredOrder = items.filter(Boolean).map((item) => {
+      if (item.type === 'saved') return item.savedIndex;
+      const pendingIndex = pendingItems.indexOf(item);
+      return existingPhotoCount + pendingIndex;
+    });
     photoManagerBusy = true;
     renderPhotoManager();
     setPhotoManagerStatus('Adding your photos…');
     try {
       const formData = new FormData();
-      pendingPhotoFiles.forEach((file) => formData.append('photos', file));
+      pendingItems.forEach((item) => formData.append('photos', item.file));
       const response = await fetch('/api/profiles/me/photos', {
         method: 'POST',
         credentials: 'same-origin',
@@ -604,8 +759,40 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'We could not add your photos.');
       if (!result.profile) throw new Error('Your photos were added, but we could not refresh your profile.');
-      pendingPhotoFiles = [];
-      renderOwnProfile(result.profile, currentUser);
+      let updatedProfile = result.profile;
+      photoManagerOrder = null;
+      if (desiredOrder.some((index, position) => index !== position)) {
+        try {
+          const orderResponse = await fetch('/api/profiles/me/photos/order', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order: desiredOrder }),
+          });
+          if (orderResponse.status === 401) {
+            window.location.replace('/pages/login.html');
+            throw new Error('Please sign in again to continue.');
+          }
+          const orderResult = await orderResponse.json();
+          if (!orderResponse.ok) throw new Error(orderResult.error || 'We could not save the selected photo order.');
+          if (!orderResult.profile) throw new Error('We could not refresh your profile after saving the photo order.');
+          updatedProfile = orderResult.profile;
+        } catch (error) {
+          renderOwnProfile(updatedProfile, currentUser);
+          window.dispatchEvent(new CustomEvent('app:profile-updated', {
+            detail: { userId: currentUser && currentUser.id ? String(currentUser.id) : '', photoUpdated: true },
+          }));
+          setPhotoManagerStatus(
+            `Your photos were added, but their order could not be saved. ${error.message || 'Please try again.'}`,
+            true,
+          );
+          return;
+        }
+      }
+      renderOwnProfile(updatedProfile, currentUser);
+      window.dispatchEvent(new CustomEvent('app:profile-updated', {
+        detail: { userId: currentUser && currentUser.id ? String(currentUser.id) : '', photoUpdated: true },
+      }));
       photoManager.close();
       setPhotoManagerStatus('');
     } catch (error) {
@@ -634,7 +821,19 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'We could not remove this photo.');
       if (!result.profile) throw new Error('Your photo was removed, but we could not refresh your profile.');
+      const remainingItems = ensurePhotoManagerOrder()
+        .filter((item) => item && (item.type !== 'saved' || item.savedIndex !== index))
+        .map((item) => item.type === 'saved' && item.savedIndex > index
+          ? { ...item, savedIndex: item.savedIndex - 1 }
+          : item);
+      photoManagerOrder = [
+        ...remainingItems,
+        ...Array(Math.max(0, TOTAL_PROFILE_PHOTO_SLOTS - remainingItems.length)).fill(null),
+      ];
       renderOwnProfile(result.profile, currentUser);
+      window.dispatchEvent(new CustomEvent('app:profile-updated', {
+        detail: { userId: currentUser && currentUser.id ? String(currentUser.id) : '', photoUpdated: true },
+      }));
       setPhotoManagerStatus(result.warning || 'Photo removed from your profile.');
     } catch (error) {
       setPhotoManagerStatus(error.message || 'We could not remove this photo. Please try again.', true);
@@ -688,10 +887,16 @@
     return svg;
   }
 
-  function appendProfileRow(container, { label, value, icon, focus, note = '' }) {
+  function appendProfileRow(container, { label, value, icon, focus, field, category, note = '' }) {
     const row = document.createElement(focus ? 'a' : 'div');
     row.className = 'profile-editor-row';
-    if (focus) row.href = `/pages/edit_profile.html?focus=${encodeURIComponent(focus)}`;
+    if (focus) {
+      const params = new URLSearchParams({ focus });
+      if (field) params.set('field', field);
+      if (category) params.set('category', category);
+      if (field) params.set('title', label);
+      row.href = `/pages/edit_profile.html?${params}`;
+    }
     row.append(createProfileIcon(icon, 'profile-editor-icon'));
 
     const copy = document.createElement('span');
@@ -726,9 +931,8 @@
     identity.className = 'profile-editor-identity-row';
     const name = document.createElement('h2');
     name.textContent = user.name || 'My Profile';
-    window.CGMVerifiedBadge?.appendBadge(name, profile.identityVerified);
+    window.CGMVerifiedBadge?.appendMemberBadge(name, profile);
     identity.append(name);
-    identity.append(createProfileIcon('edit', 'profile-editor-identity-icon'));
     hero.append(identity);
 
     const headline = String(profile.headline || '').trim()
@@ -740,7 +944,7 @@
       headlineText.textContent = headline;
       const editHeadline = document.createElement('a');
       editHeadline.className = 'profile-editor-about-edit';
-      editHeadline.href = '/pages/edit_profile.html?focus=bio';
+      editHeadline.href = '/pages/edit_profile.html?focus=bio&field=headline&title=Headline';
       editHeadline.setAttribute('aria-label', 'Edit profile headline');
       editHeadline.append(createProfileIcon('edit', 'profile-editor-about-icon'));
       headlineRow.append(headlineText, editHeadline);
@@ -752,23 +956,25 @@
       const badge = document.createElement('span');
       badge.className = 'profile-verification profile-editor-verification';
       badge.textContent = 'Selfie-Verified';
+      window.CGMVerifiedBadge?.attachInfoTrigger(badge);
       presentation.append(badge);
     }
 
-    const identityValues = [
-      profile.relationshipStatus,
-      ...list(profile.relationshipGoals).map((goal) => `is looking for ${goal}`),
-      ...list(profile.interestedIn).map((value) => `Interested in ${value.toLowerCase()}`),
-    ].filter(Boolean);
     const location = [profile.city, profile.region].filter((value) => (
       typeof value === 'string' && value.trim()
     )).map((value) => value.trim()).join(', ');
     const basicFields = [
       { label: 'Age', value: calculateAge(profile.birthDate), icon: 'age', focus: '' },
       { label: 'Location', value: location, icon: 'location', focus: '' },
-      { label: 'Height', value: formatHeight(profile.heightCm), icon: 'height', focus: 'basics' },
-      { label: 'Occupation', value: profile.occupation || profile.industry, icon: 'career', focus: 'career' },
-      { label: 'Education', value: profile.educationLevel, icon: 'education', focus: 'career' },
+      { label: 'Height', value: formatHeight(profile.heightCm), icon: 'height', focus: 'basics', field: 'heightCm' },
+      {
+        label: profile.occupation ? 'Occupation' : 'Industry',
+        value: profile.occupation || profile.industry,
+        icon: 'career',
+        focus: 'career',
+        field: profile.occupation ? 'occupation' : 'industry',
+      },
+      { label: 'Education', value: profile.educationLevel, icon: 'education', focus: 'career', field: 'educationLevel' },
       {
         label: 'Gender',
         value: profile.gender,
@@ -776,14 +982,16 @@
         focus: '',
         note: profile.genderShown === false ? 'Not visible to other members' : '',
       },
-      { label: 'Status and intent', value: identityValues.join(', '), icon: 'intent', focus: 'goals' },
+      { label: 'Relationship status', value: profile.relationshipStatus, icon: 'intent', focus: 'basics', field: 'relationshipStatus' },
+      { label: 'Relationship goals', value: list(profile.relationshipGoals).join(', '), icon: 'heart', focus: 'goals', field: 'relationshipGoals' },
+      { label: 'Interested in', value: list(profile.interestedIn).join(', '), icon: 'gender', focus: 'goals', field: 'interestedIn' },
     ];
     const bioFields = [
-      { label: 'Eye color', value: profile.eyeColor, icon: 'eye', focus: 'basics' },
-      { label: 'Hair color', value: profile.hairColor, icon: 'hair', focus: 'basics' },
-      { label: 'Body type', value: profile.bodyType, icon: 'body', focus: 'basics' },
-      { label: 'Religion', value: profile.religion, icon: 'book', focus: 'career' },
-      { label: 'Ethnicity', value: profile.ethnicity, icon: 'ethnicity', focus: 'career' },
+      { label: 'Eye color', value: profile.eyeColor, icon: 'eye', focus: 'basics', field: 'eyeColor', category: 'Bio' },
+      { label: 'Hair color', value: profile.hairColor, icon: 'hair', focus: 'basics', field: 'hairColor', category: 'Bio' },
+      { label: 'Body type', value: profile.bodyType, icon: 'body', focus: 'basics', field: 'bodyType', category: 'Bio' },
+      { label: 'Religion', value: profile.religion, icon: 'book', focus: 'career', field: 'religion', category: 'Bio' },
+      { label: 'Ethnicity', value: profile.ethnicity, icon: 'ethnicity', focus: 'career', field: 'ethnicity', category: 'Bio' },
     ];
 
     [
@@ -807,7 +1015,7 @@
     aboutHeading.textContent = 'About Me';
     const editAbout = document.createElement('a');
     editAbout.className = 'profile-editor-about-edit';
-    editAbout.href = '/pages/edit_profile.html?focus=bio';
+    editAbout.href = '/pages/edit_profile.html?focus=bio&field=bio&title=About%20me';
     editAbout.setAttribute('aria-label', 'Edit About Me');
     editAbout.append(createProfileIcon('edit', 'profile-editor-about-icon'));
     aboutHeader.append(aboutHeading, editAbout);
@@ -825,12 +1033,12 @@
     const hasAmbition = list(profile.personalityTypes)
       .some((value) => value.toLowerCase() === 'ambitious');
     [
-      { label: 'Smoking', value: profile.smoking, icon: 'smoking', focus: 'lifestyle' },
-      { label: 'Drinking', value: profile.drinking, icon: 'drinking', focus: 'lifestyle' },
-      { label: 'Drugs', value: profile.drugUse, icon: 'drugs', focus: 'lifestyle' },
-      { label: 'Ambition', value: hasAmbition ? 'Ambitious' : '', icon: 'ambition', focus: 'lifestyle' },
-      { label: 'Has kids', value: formatHasChildren(profile), icon: 'family', focus: 'family' },
-      { label: 'Want kids?', value: formatWantsChildren(profile.wantsChildren), icon: 'heart', focus: 'family' },
+      { label: 'Smoking', value: profile.smoking, icon: 'smoking', focus: 'lifestyle', field: 'smoking' },
+      { label: 'Drinking', value: profile.drinking, icon: 'drinking', focus: 'lifestyle', field: 'drinking' },
+      { label: 'Drugs', value: profile.drugUse, icon: 'drugs', focus: 'lifestyle', field: 'drugUse' },
+      { label: 'Ambition', value: hasAmbition ? 'Ambitious' : '', icon: 'ambition', focus: 'lifestyle', field: 'personalityTypes' },
+      { label: 'Has kids', value: formatHasChildren(profile), icon: 'family', focus: 'family', field: 'hasChildren' },
+      { label: 'Want kids?', value: formatWantsChildren(profile.wantsChildren), icon: 'heart', focus: 'family', field: 'wantsChildren' },
     ].forEach((field) => appendProfileRow(lifestyle, field));
     presentation.append(lifestyle);
 
@@ -846,15 +1054,17 @@
       || list(profile.languages)[1] || '';
     [
       { label: 'Sign', value: zodiacSign(profile.birthDate), icon: 'sign', focus: '' },
-      { label: 'Pets', value: profile.pets, icon: 'pets', focus: 'family' },
-      { label: 'Personality', value: personality, icon: 'personality', focus: 'lifestyle' },
-      { label: 'Car', value: profile.vehicleOwnership, icon: 'car', focus: 'lifestyle' },
-      { label: 'Second language', value: secondLanguage, icon: 'globe', focus: 'career' },
+      { label: 'Siblings', value: profile.siblingCount == null ? '' : String(profile.siblingCount), icon: 'family', focus: 'family', field: 'siblingCount' },
+      { label: 'Pets', value: profile.pets, icon: 'pets', focus: 'family', field: 'pets' },
+      { label: 'Personality', value: personality, icon: 'personality', focus: 'lifestyle', field: 'personalityTypes' },
+      { label: 'Car', value: profile.vehicleOwnership, icon: 'car', focus: 'lifestyle', field: 'vehicleOwnership' },
+      { label: 'Second language', value: secondLanguage, icon: 'globe', focus: 'career', field: 'languages' },
       {
         label: 'Longest relationship',
         value: formatRelationshipLength(profile.longestRelationshipYears),
         icon: 'heart',
         focus: 'basics',
+        field: 'longestRelationshipYears',
       },
     ].forEach((field) => appendProfileRow(moreAbout, field));
     presentation.append(moreAbout);
@@ -865,7 +1075,7 @@
     extendedHeading.textContent = 'Extended Profile';
     extended.append(extendedHeading);
     [
-      { label: 'Birth order', value: formatBirthOrder(profile), icon: 'birthOrder', focus: 'family' },
+      { label: 'Birth order', value: formatBirthOrder(profile), icon: 'birthOrder', focus: 'family', field: 'birthOrder' },
       {
         label: 'Would you date a smoker?',
         value: formatDatePreference(profile.preferredSmoking, {
@@ -874,6 +1084,7 @@
         }),
         icon: 'smoking',
         focus: 'partner',
+        field: 'preferredSmoking',
       },
       {
         label: 'Would you date someone who has kids?',
@@ -883,12 +1094,14 @@
         }),
         icon: 'family',
         focus: 'partner',
+        field: 'dateOthersWithChildren',
       },
       {
         label: 'Income',
         value: String(profile.incomeBracket || '').replace(/\$/g, ''),
         icon: 'income',
         focus: 'career',
+        field: 'incomeBracket',
       },
     ].forEach((field) => appendProfileRow(extended, field));
     presentation.append(extended);
@@ -901,7 +1114,7 @@
     interestsHeading.textContent = 'Interests';
     const editInterests = document.createElement('a');
     editInterests.className = 'profile-editor-about-edit';
-    editInterests.href = '/pages/edit_profile.html?focus=interests';
+    editInterests.href = '/pages/edit_profile.html?focus=interests&field=interests&category=Interests&title=Interests';
     editInterests.setAttribute('aria-label', 'Edit Interests');
     editInterests.append(createProfileIcon('edit', 'profile-editor-about-icon'));
     interestsHeader.append(interestsHeading, editInterests);
@@ -924,7 +1137,7 @@
     conversationHeading.textContent = 'Conversation Starters';
     const editConversation = document.createElement('a');
     editConversation.className = 'profile-editor-about-edit';
-    editConversation.href = '/pages/edit_profile.html?focus=bio';
+    editConversation.href = '/pages/edit_profile.html?focus=bio&field=talkAbout&category=Conversation%20Starters&title=Conversation%20Starters';
     editConversation.setAttribute('aria-label', 'Edit Conversation Starters');
     editConversation.append(createProfileIcon('edit', 'profile-editor-about-icon'));
     conversationHeader.append(conversationHeading, editConversation);
@@ -946,7 +1159,7 @@
     const name = document.createElement('h2');
     name.textContent = user.name || 'My Profile';
     identity.append(name);
-    window.CGMVerifiedBadge?.appendBadge(name, profile.identityVerified);
+    window.CGMVerifiedBadge?.appendMemberBadge(name, profile);
 
     const headline = String(profile.headline || '').trim()
       || list(profile.relationshipGoals).join(' · ');
@@ -960,6 +1173,7 @@
       const badge = document.createElement('span');
       badge.className = 'profile-verification';
       badge.textContent = 'Selfie-Verified';
+      window.CGMVerifiedBadge?.attachInfoTrigger(badge);
       identity.append(badge);
     }
     presentation.append(identity);
@@ -1206,8 +1420,10 @@
   }
 
   function activateTab(tabName) {
-    const publicProfileView = Boolean(new URLSearchParams(window.location.search).get('profileId'));
+    const searchParams = new URLSearchParams(window.location.search);
+    const publicProfileView = Boolean(searchParams.get('profileId'));
     if (publicProfileView) {
+      section.classList.remove('is-profile-edit-active', 'is-profile-preview-active');
       editPanel.hidden = true;
       previewPanel.hidden = false;
       tabs.forEach((tab) => {
@@ -1221,6 +1437,7 @@
     }
 
     const previewActive = tabName === 'preview';
+    section.classList.toggle('is-profile-edit-active', searchParams.get('profileMode') === 'edit');
     if (section.classList) section.classList.toggle('is-profile-preview-active', previewActive);
     editPanel.hidden = previewActive;
     previewPanel.hidden = !previewActive;
@@ -1243,7 +1460,16 @@
     loading = true;
     const isPublicProfile = Boolean(profileId);
     const activeStatus = isPublicProfile ? publicStatus : status;
+    const requestedView = new URLSearchParams(window.location.search);
+    const isProfileEditMode = !isPublicProfile && requestedView.get('profileMode') === 'edit';
     section.classList.toggle('is-public-profile', isPublicProfile);
+    if (publicProfileMenu) {
+      publicProfileMenu.dataset.profileId = isPublicProfile ? profileId : '';
+      publicProfileMenu.dataset.profileName = 'Member';
+    }
+    if (isPublicProfile) {
+      section.classList.remove('is-profile-edit-active', 'is-profile-preview-active');
+    }
     profileTabs.hidden = isPublicProfile;
     editPanel.hidden = isPublicProfile;
     previewPanel.hidden = !isPublicProfile;
@@ -1258,11 +1484,13 @@
     } else {
       previewPanel.setAttribute('role', 'tabpanel');
       previewPanel.setAttribute('aria-labelledby', 'profile-preview-tab');
+      if (isProfileEditMode) activateTab('edit');
     }
     addPhotoLink.hidden = isPublicProfile;
     profileTitle.textContent = isPublicProfile ? 'Profile' : 'My Profile';
     activeStatus.hidden = false;
-    activeStatus.textContent = isPublicProfile ? 'Loading profile…' : '';
+    activeStatus.textContent = isPublicProfile ? 'Loading profile…'
+      : isProfileEditMode ? 'Loading your profile…' : '';
     try {
       if (isPublicProfile) {
         previewPanel.replaceChildren(publicStatus);
@@ -1277,12 +1505,21 @@
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'We could not load this profile.');
         if (!result.profile || !result.user) throw new Error('This profile is no longer available.');
+        if (publicProfileMenu) publicProfileMenu.dataset.profileName = result.user.name || 'Member';
         activeStatus.hidden = true;
         activeStatus.textContent = '';
         previewPanel.replaceChildren(publicStatus, buildPresentation(result.profile, result.user, false));
+        if (result.viewerState) {
+          previewPanel.append(buildPublicProfileActions(profileId, result.profile, result.user, result.viewerState));
+        }
         profileTitle.textContent = `${result.user.name || 'Member'}’s Profile`;
         if (sectionHeading) sectionHeading.textContent = `${result.user.name || 'Member'}’s Profile`;
         document.title = `${result.user.name || 'Profile'} — Come & Get Me`;
+        window.recordProfileView(profileId).catch((error) => {
+          if (loadedProfileId !== profileId) return;
+          publicStatus.hidden = false;
+          publicStatus.textContent = error.message || 'We could not record this profile view.';
+        });
         return;
       }
 
@@ -1311,8 +1548,9 @@
       renderOwnProfile(profile, user);
       profileTitle.textContent = 'My Profile';
       if (sectionHeading) sectionHeading.textContent = 'My Profile';
-      const requestedTab = new URLSearchParams(window.location.search).get('profileTab');
-      activateTab(requestedTab === 'preview' ? 'preview' : 'edit');
+      activateTab(requestedView.get('profileMode') === 'edit'
+        ? 'edit'
+        : requestedView.get('profileTab') === 'preview' ? 'preview' : 'edit');
     } catch (error) {
       activeStatus.hidden = false;
       activeStatus.textContent = error.message || (
@@ -1336,6 +1574,44 @@
   });
 
   addPhotoLink.addEventListener('click', openPhotoManager);
+  if (publicProfileMenu) {
+    const menuToggle = publicProfileMenu.querySelector('[data-public-profile-menu-toggle]');
+    const menuPanel = publicProfileMenu.querySelector('[data-public-profile-menu-panel]');
+    const closePublicProfileMenu = () => {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuPanel.hidden = true;
+    };
+    publicProfileMenu.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('[data-public-profile-menu-toggle]')) {
+        const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+        menuToggle.setAttribute('aria-expanded', String(!isOpen));
+        menuPanel.hidden = isOpen;
+        return;
+      }
+      const actionButton = event.target.closest('[data-public-profile-menu-action]');
+      if (!actionButton) return;
+      closePublicProfileMenu();
+      if (actionButton.dataset.publicProfileMenuAction === 'upgrade') {
+        openMembershipPlansView();
+        return;
+      }
+      const detail = {
+        userId: publicProfileMenu.dataset.profileId,
+        name: publicProfileMenu.dataset.profileName || 'Member',
+      };
+      document.dispatchEvent(new CustomEvent(
+        actionButton.dataset.publicProfileMenuAction === 'report' ? 'app:report-profile' : 'app:block-profile',
+        { detail },
+      ));
+    });
+    document.addEventListener('click', (event) => {
+      if (!publicProfileMenu.contains(event.target)) closePublicProfileMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closePublicProfileMenu();
+    });
+  }
   if (addPhotosShortcut) addPhotosShortcut.addEventListener('click', openPhotoManager);
   if (homePreview) homePreview.addEventListener('click', () => activateTab('preview'));
   editContent.addEventListener('click', (event) => {
@@ -1347,38 +1623,131 @@
   if (photoManagerClose) photoManagerClose.addEventListener('click', () => photoManager.close());
   if (photoManagerChoose && photoManagerInput) {
     photoManagerChoose.addEventListener('click', () => {
-      if (!photoManagerChoose.disabled) photoManagerInput.click();
+      if (photoManagerChoose.disabled) return;
+      const photoLimit = membershipPlan === 'premium' ? TOTAL_PROFILE_PHOTO_SLOTS : FREE_PROFILE_PHOTO_LIMIT;
+      const items = getPhotoManagerItems();
+      requestedPhotoSlot = items.findIndex((item, index) => index < photoLimit && !item);
+      photoManagerInput.click();
     });
     photoManagerInput.addEventListener('change', () => {
       const selectedFiles = Array.from(photoManagerInput.files || []);
       photoManagerInput.value = '';
-      const photoLimit = membershipPlan === 'premium' ? 5 : 3;
-      const availableSlots = Math.max(
-        0,
-        photoLimit - getProfilePhotoUrls().length - pendingPhotoFiles.length,
-      );
-      pendingPhotoFiles.push(...selectedFiles.slice(0, availableSlots));
+      const insertAt = requestedPhotoSlot;
+      requestedPhotoSlot = null;
+      const invalidFile = selectedFiles.find((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+        || file.size > 5 * 1024 * 1024);
+      if (invalidFile) {
+        setPhotoManagerStatus(invalidFile.size > 5 * 1024 * 1024
+          ? 'Each photo must be 5 MB or smaller.'
+          : 'Choose JPG, PNG, or WebP photos.', true);
+        return;
+      }
+      const photoLimit = membershipPlan === 'premium'
+        ? TOTAL_PROFILE_PHOTO_SLOTS
+        : FREE_PROFILE_PHOTO_LIMIT;
+      const items = ensurePhotoManagerOrder();
+      let slotIndex = Number.isInteger(insertAt)
+        ? Math.max(0, Math.min(insertAt, photoLimit - 1))
+        : items.findIndex((item, index) => index < photoLimit && !item);
+      if (slotIndex < 0) slotIndex = items.findIndex((item, index) => index < photoLimit && !item);
+      const availableSlots = slotIndex < 0
+        ? 0
+        : items.slice(slotIndex, photoLimit).filter((item) => !item).length;
+      const filesToAdd = selectedFiles.slice(0, availableSlots);
+      filesToAdd.forEach((file) => {
+        while (slotIndex < photoLimit && items[slotIndex]) slotIndex += 1;
+        if (slotIndex < photoLimit) {
+          items[slotIndex] = { type: 'pending', file };
+          slotIndex += 1;
+        }
+      });
+      photoManagerOrder = items;
       renderPhotoManager();
-      setPhotoManagerStatus(selectedFiles.length > availableSlots
-        ? `You can add up to ${photoLimit} profile photos. Remove a photo or choose fewer.`
-        : '');
+      if (selectedFiles.length > availableSlots) {
+        setPhotoManagerStatus(`You can add up to ${photoLimit} profile photos. Remove a photo or choose fewer.`);
+      } else if (selectedFiles.length) {
+        setPhotoManagerStatus('Photos selected. Tap Add selected photos to save them to your profile.');
+      }
     });
   }
   if (photoManagerSave) photoManagerSave.addEventListener('click', uploadPendingPhotos);
   if (photoManagerSaved) {
-    photoManagerSaved.addEventListener('click', (event) => {
-      const removeButton = event.target.closest('[data-photo-manager-remove-saved]');
-      if (!removeButton) return;
-      removeSavedPhoto(Number(removeButton.dataset.photoManagerRemoveSaved));
+    let pointerDrag = null;
+    const clearPhotoDrag = () => {
+      photoManagerSaved.querySelectorAll('.is-dragging, .is-drop-target').forEach((card) => {
+        card.classList.remove('is-dragging', 'is-drop-target');
+      });
+    };
+    photoManagerSaved.addEventListener('pointerdown', (event) => {
+      const card = event.target.closest('[data-photo-manager-item-index]');
+      if (!card || event.button !== 0 || event.isPrimary === false
+        || event.target.closest('.profile-photo-manager-remove')) return;
+      event.preventDefault();
+      pointerDrag = {
+        index: Number(card.dataset.photoManagerItemIndex),
+        x: event.clientX,
+        y: event.clientY,
+        pointerId: event.pointerId,
+        moved: false,
+      };
+      if (card.setPointerCapture) card.setPointerCapture(event.pointerId);
     });
-  }
-  if (photoManagerPending) {
-    photoManagerPending.addEventListener('click', (event) => {
-      const removeButton = event.target.closest('[data-photo-manager-remove-pending]');
-      if (!removeButton || photoManagerBusy) return;
-      const index = Number(removeButton.dataset.photoManagerRemovePending);
-      if (!Number.isInteger(index) || index < 0 || index >= pendingPhotoFiles.length) return;
-      pendingPhotoFiles.splice(index, 1);
+    document.addEventListener('pointermove', (event) => {
+      if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+      if (!pointerDrag.moved
+        && Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y) >= 8) {
+        pointerDrag.moved = true;
+        const source = photoManagerSaved.querySelector(
+          `[data-photo-manager-item-index="${pointerDrag.index}"]`,
+        );
+        if (source) source.classList.add('is-dragging');
+      }
+      if (!pointerDrag.moved) return;
+      event.preventDefault();
+      clearPhotoDrag();
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const card = target && target.closest('[data-photo-manager-item-index], [data-photo-manager-slot-index]');
+      if (card && photoManagerSaved.contains(card)) card.classList.add('is-drop-target');
+    });
+    document.addEventListener('pointerup', (event) => {
+      if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+      const start = pointerDrag;
+      pointerDrag = null;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const card = target && target.closest('[data-photo-manager-item-index], [data-photo-manager-slot-index]');
+      const destination = card && photoManagerSaved.contains(card)
+        ? Number(card.dataset.photoManagerItemIndex || card.dataset.photoManagerSlotIndex)
+        : start.index;
+      clearPhotoDrag();
+      if (start.moved && destination !== start.index) reorderPhotoManagerItems(start.index, destination);
+    });
+    document.addEventListener('pointercancel', (event) => {
+      if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+      pointerDrag = null;
+      clearPhotoDrag();
+    });
+    photoManagerSaved.addEventListener('click', (event) => {
+      const chooseSlot = event.target.closest('[data-photo-manager-choose-slot]');
+      if (chooseSlot) {
+        if (photoManagerChoose && photoManagerInput && !photoManagerChoose.disabled) {
+          requestedPhotoSlot = Number(chooseSlot.dataset.photoManagerChooseSlot);
+          photoManagerInput.click();
+        }
+        return;
+      }
+      const removeButton = event.target.closest('[data-photo-manager-remove-saved]');
+      if (removeButton) {
+        removeSavedPhoto(Number(removeButton.dataset.photoManagerRemoveSaved));
+        return;
+      }
+      const pendingRemoveButton = event.target.closest('[data-photo-manager-remove-pending]');
+      if (!pendingRemoveButton || photoManagerBusy) return;
+      const slotIndex = Number(pendingRemoveButton.dataset.photoManagerRemovePending);
+      const items = ensurePhotoManagerOrder();
+      if (!Number.isInteger(slotIndex) || slotIndex < 0
+        || slotIndex >= items.length || !items[slotIndex] || items[slotIndex].type !== 'pending') return;
+      items[slotIndex] = null;
+      photoManagerOrder = items;
       renderPhotoManager();
       setPhotoManagerStatus('');
     });
@@ -1407,6 +1776,309 @@
     }
   });
 
+  let firstContactComposer = null;
+  let upgradeLimitDialog = null;
+  let upgradeCountdownTimer = null;
+
+  function formatRemainingTime(remainingMs) {
+    const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const parts = [];
+    if (hours > 0) parts.push(`${hours}h`);
+    parts.push(`${String(minutes).padStart(hours > 0 ? 2 : 1, '0')}m`);
+    parts.push(`${String(seconds).padStart(2, '0')}s`);
+    return parts.join(' ');
+  }
+
+  function openChatConversation(matchId) {
+    if (!matchId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('section', 'chat');
+    url.searchParams.set('match', String(matchId));
+    url.searchParams.delete('view');
+    url.searchParams.delete('profileId');
+    url.searchParams.delete('profileMode');
+    url.searchParams.delete('profileTab');
+    window.history.pushState({ section: 'chat' }, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  function openMembershipPlansView() {
+    const accountTrigger = document.querySelector('[data-account-view]');
+    if (accountTrigger) {
+      accountTrigger.click();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'account');
+    url.searchParams.delete('profileId');
+    url.searchParams.delete('profileMode');
+    url.searchParams.delete('profileTab');
+    window.history.pushState({ view: 'account' }, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  function openUpgradeLimitDialog(allowance) {
+    if (!upgradeLimitDialog) {
+      upgradeLimitDialog = document.createElement('dialog');
+      upgradeLimitDialog.className = 'upgrade-limit-dialog';
+      upgradeLimitDialog.setAttribute('aria-labelledby', 'upgrade-limit-title');
+      upgradeLimitDialog.innerHTML = `
+        <div class="upgrade-limit-card">
+          <button type="button" class="upgrade-limit-close" aria-label="Close">×</button>
+          <div class="upgrade-limit-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm0 2 8 5 8-5"></path></svg>
+          </div>
+          <h2 id="upgrade-limit-title">Your free daily message is used</h2>
+          <p class="upgrade-limit-copy">Free accounts include one free first-contact message every 24 hours. Upgrade to send unlimited messages right away.</p>
+          <div class="upgrade-limit-countdown" role="status" aria-live="polite">
+            <span class="upgrade-limit-countdown-label">Next free message in</span>
+            <strong class="upgrade-limit-countdown-value" data-upgrade-countdown></strong>
+          </div>
+          <div class="upgrade-limit-actions">
+            <button type="button" class="upgrade-limit-primary" data-upgrade-view-plans>View Membership Plans</button>
+            <button type="button" class="upgrade-limit-secondary" data-upgrade-dismiss>Maybe later</button>
+          </div>
+        </div>
+      `;
+      document.body.append(upgradeLimitDialog);
+      upgradeLimitDialog.querySelector('.upgrade-limit-close').addEventListener('click', () => upgradeLimitDialog.close());
+      upgradeLimitDialog.querySelector('[data-upgrade-dismiss]').addEventListener('click', () => upgradeLimitDialog.close());
+      upgradeLimitDialog.querySelector('[data-upgrade-view-plans]').addEventListener('click', () => {
+        upgradeLimitDialog.close();
+        openMembershipPlansView();
+      });
+      upgradeLimitDialog.addEventListener('click', (event) => {
+        if (event.target === upgradeLimitDialog) upgradeLimitDialog.close();
+      });
+      upgradeLimitDialog.addEventListener('close', () => {
+        clearInterval(upgradeCountdownTimer);
+        upgradeCountdownTimer = null;
+      });
+    }
+
+    const countdownEl = upgradeLimitDialog.querySelector('[data-upgrade-countdown]');
+    const nextAtMs = allowance && allowance.nextAvailableAt
+      ? new Date(allowance.nextAvailableAt).getTime()
+      : Date.now() + Math.max(0, Number(allowance && allowance.remainingMs) || 0);
+    const updateCountdown = () => {
+      const remaining = Math.max(0, nextAtMs - Date.now());
+      countdownEl.textContent = remaining > 0 ? formatRemainingTime(remaining) : 'Available now';
+      if (remaining === 0) {
+        clearInterval(upgradeCountdownTimer);
+        upgradeCountdownTimer = null;
+      }
+    };
+    updateCountdown();
+    clearInterval(upgradeCountdownTimer);
+    upgradeCountdownTimer = setInterval(updateCountdown, 1000);
+    if (!upgradeLimitDialog.open) upgradeLimitDialog.showModal();
+  }
+
+  function openFirstContactComposer(profileId, profile, user, viewerState, onSent) {
+    if (!firstContactComposer) {
+      firstContactComposer = document.createElement('dialog');
+      firstContactComposer.className = 'first-contact-dialog';
+      firstContactComposer.setAttribute('aria-labelledby', 'first-contact-title');
+      firstContactComposer.innerHTML = `
+        <form class="first-contact-form" method="dialog">
+          <div class="first-contact-header">
+            <div class="first-contact-recipient">
+              <img class="first-contact-avatar" alt="" data-first-contact-avatar>
+              <div>
+                <h2 id="first-contact-title" data-first-contact-title>Say hi</h2>
+                <p class="first-contact-subtitle" data-first-contact-subtitle></p>
+              </div>
+            </div>
+            <button type="button" class="first-contact-close" aria-label="Close">×</button>
+          </div>
+          <label class="first-contact-label" for="first-contact-input">Your message</label>
+          <textarea id="first-contact-input" class="first-contact-textarea" rows="4" maxlength="10000" placeholder="Write a thoughtful opening message…"></textarea>
+          <p class="first-contact-error" data-first-contact-error role="alert" hidden></p>
+          <div class="first-contact-actions">
+            <button type="button" class="first-contact-cancel" data-first-contact-cancel>Cancel</button>
+            <button type="submit" class="first-contact-send" data-first-contact-send>Send message</button>
+          </div>
+        </form>
+      `;
+      document.body.append(firstContactComposer);
+      firstContactComposer.querySelector('.first-contact-close').addEventListener('click', () => firstContactComposer.close());
+      firstContactComposer.querySelector('[data-first-contact-cancel]').addEventListener('click', () => firstContactComposer.close());
+      firstContactComposer.addEventListener('click', (event) => {
+        if (event.target === firstContactComposer) firstContactComposer.close();
+      });
+    }
+
+    const avatarEl = firstContactComposer.querySelector('[data-first-contact-avatar]');
+    const titleEl = firstContactComposer.querySelector('[data-first-contact-title]');
+    const subtitleEl = firstContactComposer.querySelector('[data-first-contact-subtitle]');
+    const textarea = firstContactComposer.querySelector('#first-contact-input');
+    const errorEl = firstContactComposer.querySelector('[data-first-contact-error]');
+    const sendBtn = firstContactComposer.querySelector('[data-first-contact-send]');
+    const form = firstContactComposer.querySelector('.first-contact-form');
+
+    const photo = getProfilePhotoUrls(profile)[0] || placeholderPhoto;
+    window.CGMImages.setImageUrl(avatarEl, photo, {
+      userId: profile.userId,
+      fallback: placeholderPhoto,
+    });
+    titleEl.textContent = `Say hi to ${user && user.name ? user.name : 'this member'}`;
+    subtitleEl.textContent = viewerState.firstContactAllowance && viewerState.firstContactAllowance.isPremium
+      ? 'Included with your membership'
+      : 'Uses your 1 free first-contact message every 24 hours';
+    textarea.value = '';
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+    sendBtn.disabled = false;
+
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const body = textarea.value.trim();
+      if (!body) {
+        errorEl.hidden = false;
+        errorEl.textContent = 'Write a message before sending.';
+        textarea.focus();
+        return;
+      }
+      sendBtn.disabled = true;
+      errorEl.hidden = true;
+      try {
+        const response = await fetch(`/api/messages/first-contact/${encodeURIComponent(profileId)}`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body }),
+        });
+        if (response.status === 401) {
+          window.location.replace('/pages/login.html');
+          return;
+        }
+        const payload = await response.json();
+        if (response.status === 403 && payload.code === 'FREE_MESSAGE_LIMIT_REACHED') {
+          viewerState.firstContactAllowance = payload.allowance;
+          viewerState.canMessageDirectly = false;
+          firstContactComposer.close();
+          openUpgradeLimitDialog(payload.allowance);
+          return;
+        }
+        if (!response.ok) throw new Error(payload.error || 'We could not send your message.');
+        viewerState.firstContactAllowance = payload.allowance;
+        viewerState.matchId = payload.matchId;
+        viewerState.canMessageDirectly = Boolean(
+          payload.allowance && (payload.allowance.isPremium || payload.allowance.eligible),
+        );
+        firstContactComposer.close();
+        if (typeof onSent === 'function') onSent(payload);
+        openChatConversation(payload.matchId);
+      } catch (error) {
+        errorEl.hidden = false;
+        errorEl.textContent = error.message || 'We could not send your message.';
+      } finally {
+        sendBtn.disabled = false;
+      }
+    };
+
+    if (!firstContactComposer.open) firstContactComposer.showModal();
+    requestAnimationFrame(() => textarea.focus());
+  }
+
+  function buildPublicProfileActions(profileId, profile, user, viewerState) {
+    const bar = document.createElement('div');
+    bar.className = 'public-profile-floating-actions';
+    bar.setAttribute('data-public-profile-actions', '');
+
+    const messageWrap = document.createElement('button');
+    messageWrap.type = 'button';
+    messageWrap.className = 'public-profile-action public-profile-action--message';
+    messageWrap.setAttribute('data-public-profile-message', '');
+    messageWrap.innerHTML = `
+      <span class="public-profile-action-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm0 2 8 5 8-5"></path></svg>
+      </span>
+      <span class="public-profile-action-label"></span>
+    `;
+    const messageLabel = messageWrap.querySelector('.public-profile-action-label');
+
+    const likeWrap = document.createElement('button');
+    likeWrap.type = 'button';
+    likeWrap.className = 'public-profile-action public-profile-action--like';
+    likeWrap.setAttribute('data-public-profile-like', '');
+    likeWrap.innerHTML = `
+      <span class="public-profile-action-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.7-9.2-8.7A5 5 0 0 1 12 6.8a5 5 0 0 1 9.2 5c-1.7 4-9.2 8.7-9.2 8.7Z"></path></svg>
+      </span>
+      <span class="public-profile-action-label">Like</span>
+    `;
+
+    const syncButtons = () => {
+      const liked = Boolean(viewerState.hasLiked);
+      likeWrap.hidden = liked;
+      messageLabel.textContent = liked ? 'Message' : 'Say hi';
+      messageWrap.setAttribute('aria-label', liked ? `Message ${user.name || 'member'}` : `Say hi to ${user.name || 'member'}`);
+    };
+    syncButtons();
+
+    likeWrap.addEventListener('click', async () => {
+      if (likeWrap.disabled || viewerState.hasLiked) return;
+      likeWrap.disabled = true;
+      try {
+        const response = await fetch(`/api/discover/${encodeURIComponent(profileId)}/response`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'like' }),
+        });
+        if (response.status === 401) {
+          window.location.replace('/pages/login.html');
+          return;
+        }
+        const payload = await response.json();
+        if (!response.ok && response.status !== 409) {
+          throw new Error(payload.error || 'We could not send your like.');
+        }
+        viewerState.hasLiked = true;
+        if (payload.matched) {
+          viewerState.isMatched = true;
+          viewerState.canOpenOngoingConversation = true;
+          viewerState.canMessageDirectly = true;
+          if (payload.matchId) viewerState.matchId = payload.matchId;
+          publicStatus.textContent = `It’s a match! You can now chat with ${user.name || 'this member'}.`;
+        } else {
+          publicStatus.textContent = `You liked ${user.name || 'this member'}.`;
+        }
+        publicStatus.hidden = false;
+        syncButtons();
+      } catch (error) {
+        publicStatus.hidden = false;
+        publicStatus.textContent = error.message || 'We could not send your like.';
+      } finally {
+        likeWrap.disabled = false;
+      }
+    });
+
+    messageWrap.addEventListener('click', () => {
+      if (viewerState.canOpenOngoingConversation && viewerState.matchId) {
+        openChatConversation(viewerState.matchId);
+        return;
+      }
+      const allowance = viewerState.firstContactAllowance;
+      if (allowance && (allowance.isPremium || allowance.eligible)) {
+        openFirstContactComposer(profileId, profile, user, viewerState, syncButtons);
+        return;
+      }
+      openUpgradeLimitDialog(allowance);
+    });
+
+    bar.append(messageWrap, likeWrap);
+    return bar;
+  }
+
+  window.addEventListener('app:first-contact-limit', (event) => {
+    openUpgradeLimitDialog(event && event.detail ? event.detail : null);
+  });
+
   let loadedProfileId = null;
   document.addEventListener('app:profile-view', (event) => {
     if (!event.detail.active) {
@@ -1414,7 +2086,17 @@
       return;
     }
     const profileId = event.detail.profileId || '';
-    if (loadedProfileId === profileId) return;
+    if (loadedProfileId === profileId) {
+      if (profileId) {
+        loadProfileOverview(profileId);
+        return;
+      }
+      const requestedView = new URLSearchParams(window.location.search);
+      activateTab(requestedView.get('profileMode') === 'edit'
+        ? 'edit'
+        : requestedView.get('profileTab') === 'preview' ? 'preview' : 'edit');
+      return;
+    }
     loadedProfileId = profileId;
     loadProfileOverview(profileId);
   });
@@ -1426,11 +2108,14 @@
 
   if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
     let profileRefreshTimer = null;
-    window.AppRealtime.on('profile:updated', () => {
-      if (loadedProfileId !== '') return;
+    window.AppRealtime.on('profile:updated', (payload) => {
+      const updatedUserId = payload && payload.userId ? String(payload.userId) : '';
+      const isViewingOwn = loadedProfileId === '';
+      const isViewingUpdated = Boolean(updatedUserId && loadedProfileId && String(loadedProfileId) === updatedUserId);
+      if (!isViewingOwn && !isViewingUpdated) return;
       clearTimeout(profileRefreshTimer);
       profileRefreshTimer = setTimeout(() => {
-        loadProfileOverview();
+        loadProfileOverview(loadedProfileId);
       }, 250);
     });
   }

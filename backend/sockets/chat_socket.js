@@ -169,6 +169,11 @@ function createChatSocket(server) {
       }
     });
 
+    socket.on('feed:viewing', (payload) => {
+      const postId = payload && mongoose.isValidObjectId(payload.postId) ? String(payload.postId) : '';
+      socket.data.activePostId = postId;
+    });
+
     socket.on('typing', async (payload) => {
       try {
         if (Date.now() - lastTypingAt < 200) return;

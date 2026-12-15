@@ -66,7 +66,7 @@ function appendReportedMedia(parent, target) {
     imageUrls.forEach((imageUrl, index) => {
       const image = document.createElement('img');
       image.className = 'admin-reported-image';
-      image.src = imageUrl;
+      window.CGMImages.setImageUrl(image, imageUrl);
       image.alt = `Photo ${index + 1} of ${imageUrls.length} attached to the reported post`;
       image.loading = 'lazy';
       gallery.append(image);
@@ -78,7 +78,7 @@ function appendReportedMedia(parent, target) {
   if (target.kind === 'image' && target.mediaMimeType && target.mediaMimeType.startsWith('image/')) {
     const image = document.createElement('img');
     image.className = 'admin-reported-image';
-    image.src = target.mediaUrl;
+    window.CGMImages.setImageUrl(image, target.mediaUrl);
     image.alt = 'Image attached to the reported message';
     image.loading = 'lazy';
     parent.append(image);
@@ -135,7 +135,7 @@ function renderConversationMessages(parent, conversation, onPageChange) {
       if (typeof message.media.mimeType === 'string' && message.media.mimeType.startsWith('image/')) {
         const image = document.createElement('img');
         image.className = 'admin-reported-image';
-        image.src = message.media.url;
+        window.CGMImages.setImageUrl(image, message.media.url);
         image.alt = 'Image from the reported conversation';
         image.loading = 'lazy';
         entry.append(image);

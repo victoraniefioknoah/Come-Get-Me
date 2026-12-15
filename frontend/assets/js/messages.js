@@ -40,12 +40,38 @@ const messageInfoDialog = document.createElement('dialog');
 messageInfoDialog.className = 'message-info-dialog';
 messageInfoDialog.setAttribute('aria-labelledby', 'message-info-title');
 document.body.append(messageInfoDialog);
+const chatConfirmDialog = document.createElement('dialog');
+chatConfirmDialog.className = 'chat-confirm-dialog';
+chatConfirmDialog.setAttribute('aria-labelledby', 'chat-confirm-title');
+chatConfirmDialog.setAttribute('aria-describedby', 'chat-confirm-message');
+const chatConfirmTitle = document.createElement('h2');
+chatConfirmTitle.id = 'chat-confirm-title';
+const chatConfirmMessage = document.createElement('p');
+chatConfirmMessage.id = 'chat-confirm-message';
+const chatConfirmActions = document.createElement('div');
+chatConfirmActions.className = 'chat-confirm-actions';
+const chatConfirmCancel = document.createElement('button');
+chatConfirmCancel.type = 'button';
+chatConfirmCancel.className = 'chat-confirm-cancel';
+chatConfirmCancel.textContent = 'Cancel';
+const chatConfirmSubmit = document.createElement('button');
+chatConfirmSubmit.type = 'button';
+chatConfirmSubmit.className = 'chat-confirm-submit';
+chatConfirmActions.append(chatConfirmCancel, chatConfirmSubmit);
+chatConfirmDialog.append(chatConfirmTitle, chatConfirmMessage, chatConfirmActions);
+document.body.append(chatConfirmDialog);
+chatConfirmCancel.addEventListener('click', () => chatConfirmDialog.close('cancel'));
+chatConfirmSubmit.addEventListener('click', () => chatConfirmDialog.close('confirm'));
+chatConfirmDialog.addEventListener('click', (event) => {
+  if (event.target === chatConfirmDialog) chatConfirmDialog.close('cancel');
+});
 let matches = [];
 let currentMatchId = new URLSearchParams(window.location.search).get('match');
 let currentUserId = '';
 let canViewReadReceipts = false;
 let activeChatTab = 'conversations';
 let conversationsLoaded = false;
+let savedConversationScrollTop = 0;
 let socket;
 let reportTarget = null;
 let typingTimer;
@@ -126,6 +152,12 @@ const recordingWaveform = document.querySelector('[data-recording-waveform]');
 const recordingPauseButton = document.querySelector('[data-record-pause]');
 const recordingCancelButton = document.querySelector('[data-record-cancel]');
 const recordingSendButton = document.querySelector('[data-record-send]');
+const recordingPreviewBox = document.querySelector('[data-record-preview]');
+const recordingPreviewPlay = document.querySelector('[data-record-preview-play]');
+const recordingPreviewRange = document.querySelector('[data-record-preview-range]');
+const recordingPreviewTime = document.querySelector('[data-record-preview-time]');
+let previewAudio = null;
+let previewUrl = '';
 const callStatus = document.querySelector('[data-call-status]');
 const callLocalVideo = document.querySelector('[data-local-video]');
 const callRemoteVideo = document.querySelector('[data-remote-video]');
@@ -518,6 +550,9 @@ function updateVoiceWaveform(container, progress) {
 
 createVoiceWaveform(recordingWaveform, 42);
 
+const voicePlaybackPositions = new Map();
+let activeVoiceAudio = null;
+
 function createVoicePlayer(message) {
   const player = document.createElement('div');
   player.className = 'chat-voice-player';
@@ -539,19 +574,40 @@ function createVoicePlayer(message) {
   content.className = 'chat-voice-content';
   const waveform = document.createElement('div');
   waveform.className = 'chat-voice-waveform';
-  waveform.setAttribute('aria-hidden', 'true');
+  waveform.setAttribute('role', 'slider');
+  waveform.tabIndex = 0;
+  waveform.setAttribute('aria-label', 'Seek voice note');
+  waveform.setAttribute('aria-valuemin', '0');
   createVoiceWaveform(waveform);
   const times = document.createElement('div');
   times.className = 'chat-voice-times';
-  const currentTime = appendText(times, 'span', '', '0:00');
-  const durationTime = appendText(times, 'span', '', formatVoiceTime(message.media.durationSeconds));
+  const timeDisplay = appendText(times, 'span', 'chat-voice-time', formatVoiceTime(message.media.durationSeconds));
   content.append(waveform, times);
   player.append(playButton, content, audio);
 
-  const updateDuration = () => {
-    const duration = Number.isFinite(audio.duration) ? audio.duration : message.media.durationSeconds;
-    durationTime.textContent = formatVoiceTime(duration);
+  const messageKey = String(message.id || message.media.url);
+  const getTotalDuration = () => (
+    Number.isFinite(audio.duration) && audio.duration > 0
+      ? audio.duration
+      : Math.max(0, Number(message.media.durationSeconds) || 0)
+  );
+  const syncTimerAndWave = () => {
+    const total = getTotalDuration();
+    const pos = Math.max(0, Math.min(total || Infinity, Number(audio.currentTime) || 0));
+    const hasProgress = pos > 0 || !audio.paused;
+    timeDisplay.textContent = hasProgress ? formatVoiceTime(pos) : formatVoiceTime(total);
+    updateVoiceWaveform(waveform, total > 0 ? pos / total : 0);
+    waveform.setAttribute('aria-valuemax', String(Math.round(total)));
+    waveform.setAttribute('aria-valuenow', String(Math.round(pos)));
   };
+
+  const savedPosition = voicePlaybackPositions.get(messageKey);
+  if (typeof savedPosition === 'number' && savedPosition > 0) {
+    const total = getTotalDuration();
+    timeDisplay.textContent = formatVoiceTime(savedPosition);
+    if (total > 0) updateVoiceWaveform(waveform, savedPosition / total);
+  }
+
   const setPlayState = (isPlaying) => {
     playButton.setAttribute('aria-label', isPlaying ? 'Pause voice note' : 'Play voice note');
     playButton.title = isPlaying ? 'Pause voice note' : 'Play voice note';
@@ -561,6 +617,10 @@ function createVoicePlayer(message) {
   };
   playButton.addEventListener('click', () => {
     if (audio.paused) {
+      if (activeVoiceAudio && activeVoiceAudio !== audio && !activeVoiceAudio.paused) {
+        activeVoiceAudio.pause();
+      }
+      activeVoiceAudio = audio;
       audio.play().catch(() => {
         chatFeedback.textContent = 'This voice note could not be played.';
       });
@@ -568,17 +628,85 @@ function createVoicePlayer(message) {
       audio.pause();
     }
   });
-  audio.addEventListener('loadedmetadata', updateDuration);
-  audio.addEventListener('timeupdate', () => {
-    currentTime.textContent = formatVoiceTime(audio.currentTime);
-    updateDuration();
-    updateVoiceWaveform(waveform, audio.currentTime / (audio.duration || 1));
+
+  const seekToRatio = (ratio) => {
+    const total = getTotalDuration();
+    if (total <= 0) return;
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const nextTime = clamped * total;
+    try {
+      audio.currentTime = nextTime;
+    } catch {
+      // Ignore seek before metadata if browser disallows.
+    }
+    if (nextTime > 0) voicePlaybackPositions.set(messageKey, nextTime);
+    else voicePlaybackPositions.delete(messageKey);
+    timeDisplay.textContent = nextTime > 0 || !audio.paused ? formatVoiceTime(nextTime) : formatVoiceTime(total);
+    updateVoiceWaveform(waveform, clamped);
+    waveform.setAttribute('aria-valuenow', String(Math.round(nextTime)));
+  };
+
+  let seekingPointer = false;
+  const seekFromClientX = (clientX) => {
+    const rect = waveform.getBoundingClientRect();
+    if (!rect.width) return;
+    seekToRatio((clientX - rect.left) / rect.width);
+  };
+  waveform.addEventListener('pointerdown', (event) => {
+    seekingPointer = true;
+    waveform.setPointerCapture?.(event.pointerId);
+    seekFromClientX(event.clientX);
   });
-  audio.addEventListener('play', () => setPlayState(true));
-  audio.addEventListener('pause', () => setPlayState(false));
-  audio.addEventListener('ended', () => {
+  waveform.addEventListener('pointermove', (event) => {
+    if (seekingPointer) seekFromClientX(event.clientX);
+  });
+  const endSeek = () => { seekingPointer = false; };
+  waveform.addEventListener('pointerup', endSeek);
+  waveform.addEventListener('pointercancel', endSeek);
+  waveform.addEventListener('keydown', (event) => {
+    const total = getTotalDuration();
+    if (total <= 0) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      seekToRatio((audio.currentTime + 2) / total);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      seekToRatio((audio.currentTime - 2) / total);
+    }
+  });
+
+  audio.addEventListener('loadedmetadata', () => {
+    const saved = voicePlaybackPositions.get(messageKey);
+    if (typeof saved === 'number' && saved > 0 && saved < getTotalDuration()) {
+      audio.currentTime = saved;
+    }
+    syncTimerAndWave();
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (audio.currentTime > 0) voicePlaybackPositions.set(messageKey, audio.currentTime);
+    syncTimerAndWave();
+  });
+  audio.addEventListener('play', () => {
+    setPlayState(true);
+    syncTimerAndWave();
+  });
+  audio.addEventListener('pause', () => {
+    if (audio.currentTime > 0 && !audio.ended) {
+      voicePlaybackPositions.set(messageKey, audio.currentTime);
+    }
     setPlayState(false);
-    currentTime.textContent = formatVoiceTime(audio.duration);
+    syncTimerAndWave();
+  });
+  audio.addEventListener('ended', () => {
+    voicePlaybackPositions.delete(messageKey);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Ignore reset error.
+    }
+    setPlayState(false);
+    timeDisplay.textContent = formatVoiceTime(getTotalDuration());
+    updateVoiceWaveform(waveform, 0);
   });
   audio.addEventListener('error', () => {
     chatFeedback.textContent = 'This voice note could not be played.';
@@ -637,10 +765,14 @@ function selectMatch(match) {
   activeConversation.hidden = false;
   const chatNameEl = document.querySelector('[data-chat-name]');
   chatNameEl.textContent = match.person.name;
-  window.CGMVerifiedBadge?.appendBadge(chatNameEl, match.person.identityVerified);
+  window.CGMVerifiedBadge?.appendMemberBadge(chatNameEl, match.person);
   const image = document.querySelector('[data-chat-photo]');
-  image.src = match.person.photoUrl || '/assets/images/profile_placeholder.svg';
-  image.alt = '';
+  window.CGMImages.setProfileImage(image, match.person);
+  image.alt = `${match.person.name}'s profile photo`;
+  image.setAttribute('role', 'button');
+  image.setAttribute('tabindex', '0');
+  image.setAttribute('aria-label', `View ${match.person.name}'s profile`);
+  image.title = `View ${match.person.name}'s profile`;
   chatMessages.replaceChildren();
   lastRenderedMessageDay = '';
   chatFeedback.textContent = '';
@@ -673,14 +805,24 @@ async function loadMessages(matchId) {
   updateUnreadCount(matchId, 0);
 }
 
+function syncTotalChatBadge() {
+  const total = matches.reduce((sum, item) => sum + (Number(item.unreadCount) || 0), 0);
+  window.CGMNavBadges?.updateNavBadge('chat', total);
+}
+
 function updateUnreadCount(matchId, unreadCount) {
   const match = matches.find((item) => item.id === matchId);
   if (match) match.unreadCount = unreadCount;
   const badge = [...conversationList.querySelectorAll('[data-unread-count]')]
     .find((element) => element.dataset.unreadCount === matchId);
-  if (!badge) return;
-  badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-  badge.hidden = unreadCount < 1;
+  if (badge) {
+    badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+    badge.hidden = unreadCount < 1;
+    badge.setAttribute('aria-label', `${unreadCount} unread messages`);
+    const row = badge.closest('.conversation-link');
+    if (row) row.classList.toggle('has-unread', unreadCount > 0);
+  }
+  syncTotalChatBadge();
 }
 
 async function markMessagesRead(matchId) {
@@ -727,15 +869,26 @@ async function loadConversations() {
     return;
   }
   renderConversationButtons(matches);
-  const selected = matches.find((match) => match.id === currentMatchId) || matches[0];
-  if (!isMobileChatLayout() || currentMatchId) selectMatch(selected);
+  const selected = currentMatchId ? matches.find((match) => match.id === currentMatchId) : null;
+  if (selected) {
+    selectMatch(selected);
+  } else {
+    setChatConversationOpen(false);
+    chatPlaceholder.hidden = false;
+    activeConversation.hidden = true;
+  }
+}
+
+function getVisibleMatchesForTab(tab = activeChatTab) {
+  if (tab === 'sent') {
+    return matches.filter((match) => match.firstSentMessage && !match.hasIncomingMessage);
+  }
+  return matches.filter((match) => !match.firstSentMessage || match.hasIncomingMessage);
 }
 
 function renderAppConversations() {
   if (!conversationsLoaded) return;
-  const visibleMatches = activeChatTab === 'sent'
-    ? matches.filter((match) => match.lastSentMessage)
-    : matches;
+  const visibleMatches = getVisibleMatchesForTab(activeChatTab);
   if (!visibleMatches.length) {
     setChatConversationOpen(false);
     chatLayout.hidden = true;
@@ -745,7 +898,7 @@ function renderAppConversations() {
       ? 'No sent messages yet'
       : 'No new messages';
     document.querySelector('[data-chat-empty-copy]').textContent = sentView
-      ? 'Messages you send will be collected here.'
+      ? 'Outgoing first messages waiting for a reply will appear here.'
       : 'Get more mutual matches by meeting people who feel right for you.';
     return;
   }
@@ -754,10 +907,15 @@ function renderAppConversations() {
   chatLayout.hidden = false;
   renderConversationButtons(visibleMatches);
   if (isChatSectionVisible()) {
-    if (!isMobileChatLayout() || currentMatchId) {
-      selectMatch(selectedVisibleMatch(visibleMatches));
+    const requested = currentMatchId
+      ? visibleMatches.find((match) => match.id === currentMatchId)
+      : null;
+    if (requested) {
+      selectMatch(requested);
     } else {
       setChatConversationOpen(false);
+      activeConversation.hidden = true;
+      chatPlaceholder.hidden = false;
     }
   }
 }
@@ -766,7 +924,7 @@ function renderConversationButtons(visibleMatches) {
   const searchTerm = conversationSearch.value.trim().toLocaleLowerCase();
   const filteredMatches = visibleMatches.filter((match) => {
     const lastMessage = isChatInAppShell && activeChatTab === 'sent'
-      ? match.lastSentMessage
+      ? (match.firstSentMessage || match.lastSentMessage)
       : match.lastMessage;
     const preview = lastMessage
       ? `${lastMessage.senderId === currentUserId ? 'You: ' : ''}${messagePreview(lastMessage)}`
@@ -780,21 +938,29 @@ function renderConversationButtons(visibleMatches) {
     button.dataset.matchId = match.id;
     if (match.id === currentMatchId) button.classList.add('selected');
     const image = document.createElement('img');
-    image.src = match.person.photoUrl || '/assets/images/profile_placeholder.svg';
+    window.CGMImages.setProfileImage(image, match.person);
     image.alt = '';
     const name = document.createElement('span');
+    name.className = 'conversation-name';
     name.textContent = match.person.name;
-    window.CGMVerifiedBadge?.appendBadge(name, match.person.identityVerified);
-    const lastMessage = isChatInAppShell && activeChatTab === 'sent'
-      ? match.lastSentMessage
+    window.CGMVerifiedBadge?.appendMemberBadge(name, match.person);
+    const isSentView = isChatInAppShell && activeChatTab === 'sent';
+    const lastMessage = isSentView
+      ? (match.firstSentMessage || match.lastSentMessage)
       : match.lastMessage;
     if (isChatInAppShell) {
       const copy = document.createElement('span');
       copy.className = 'conversation-link-copy';
       const preview = document.createElement('small');
-      preview.textContent = lastMessage
-        ? `${lastMessage.senderId === currentUserId ? 'You: ' : ''}${messagePreview(lastMessage)}`
-        : 'Start a conversation';
+      preview.className = 'conversation-preview';
+      if (isSentView && lastMessage) {
+        const delivery = lastMessage.readAt ? 'Read' : lastMessage.deliveredAt ? 'Delivered' : 'Sent';
+        preview.textContent = `${messagePreview(lastMessage)} · ${delivery}`;
+      } else {
+        preview.textContent = lastMessage
+          ? `${lastMessage.senderId === currentUserId ? 'You: ' : ''}${messagePreview(lastMessage)}`
+          : 'Start a conversation';
+      }
       copy.append(name, preview);
       button.append(image, copy);
       if (lastMessage) {
@@ -807,6 +973,7 @@ function renderConversationButtons(visibleMatches) {
       button.append(image, name);
     }
     const unreadCount = Number(match.unreadCount) || 0;
+    if (unreadCount > 0) button.classList.add('has-unread');
     const unreadBadge = document.createElement('span');
     unreadBadge.className = 'conversation-unread-count';
     unreadBadge.dataset.unreadCount = match.id;
@@ -814,9 +981,13 @@ function renderConversationButtons(visibleMatches) {
     unreadBadge.hidden = unreadCount < 1;
     unreadBadge.setAttribute('aria-label', `${unreadCount} unread messages`);
     button.append(unreadBadge);
-    button.addEventListener('click', () => selectMatch(match));
+    button.addEventListener('click', () => {
+      savedConversationScrollTop = conversationList.scrollTop;
+      selectMatch(match);
+    });
     return button;
   }));
+  syncTotalChatBadge();
   if (!filteredMatches.length) {
     appendText(
       conversationList,
@@ -887,12 +1058,26 @@ function appendMessage(message) {
   }
 
   if (message.kind === 'image' && message.media && message.media.url) {
+    const imageButton = document.createElement('button');
+    imageButton.className = 'chat-bubble-image-button';
+    imageButton.type = 'button';
+    imageButton.setAttribute('aria-label', 'View shared picture full size');
+    imageButton.addEventListener('pointerdown', (event) => event.stopPropagation());
+    imageButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      window.CGMProfilePhotoViewer.open(
+        [window.CGMImages.resolveImageUrl(message.media.url)],
+        0,
+        () => 'Picture shared in this conversation',
+      );
+    });
     const image = document.createElement('img');
     image.className = 'chat-bubble-image';
-    image.src = message.media.url;
+    window.CGMImages.setImageUrl(image, message.media.url);
     image.alt = 'Picture shared in this conversation';
     image.loading = 'lazy';
-    bubble.append(image);
+    imageButton.append(image);
+    bubble.append(imageButton);
   } else if (message.kind === 'video' && message.media && message.media.url) {
     const video = document.createElement('video');
     video.className = 'chat-bubble-video';
@@ -903,6 +1088,7 @@ function appendMessage(message) {
     video.setAttribute('aria-label', 'Video shared in this conversation');
     bubble.append(video);
   } else if (message.kind === 'audio' && message.media && message.media.url) {
+    bubble.classList.add('is-voice-note');
     bubble.append(createVoicePlayer(message));
   } else if (message.kind === 'call') {
     const body = appendText(bubble, 'p', 'chat-call-message', message.body || 'Call');
@@ -948,7 +1134,7 @@ function appendMessage(message) {
   if (!isMine) {
     const avatar = document.createElement('img');
     avatar.className = 'chat-bubble-avatar';
-    avatar.src = currentMatch()?.person.photoUrl || '/assets/images/profile_placeholder.svg';
+    window.CGMImages.setProfileImage(avatar, currentMatch() && currentMatch().person);
     avatar.alt = '';
     avatar.setAttribute('aria-hidden', 'true');
     row.append(avatar);
@@ -973,11 +1159,26 @@ function renderDeliveryStatus(element, message) {
   element.title = label;
 }
 
+function confirmChatAction(title, message, confirmLabel) {
+  chatConfirmTitle.textContent = title;
+  chatConfirmMessage.textContent = message;
+  chatConfirmSubmit.textContent = confirmLabel;
+  chatConfirmDialog.returnValue = '';
+  return new Promise((resolve) => {
+    chatConfirmDialog.addEventListener('close', () => {
+      resolve(chatConfirmDialog.returnValue === 'confirm');
+    }, { once: true });
+    chatConfirmDialog.showModal();
+    chatConfirmCancel.focus();
+  });
+}
+
 async function deleteMessage(message, scope) {
   const confirmation = scope === 'everyone'
     ? 'Delete this message for everyone? This cannot be undone.'
     : 'Delete this message from your conversation only?';
-  if (!window.confirm(confirmation)) return;
+  const confirmLabel = scope === 'everyone' ? 'Delete for everyone' : 'Delete for me';
+  if (!await confirmChatAction('Delete this message?', confirmation, confirmLabel)) return;
   try {
     const response = await fetch(
       `/api/messages/${encodeURIComponent(message.matchId)}/${encodeURIComponent(message.id)}?scope=${scope}`,
@@ -1134,6 +1335,9 @@ async function uploadMedia(file, durationSeconds = null, targetMatchId = current
     }
     uploadProgress.hidden = true;
     if (xhr.status < 200 || xhr.status >= 300) {
+      if (xhr.status === 403 && result.code === 'FREE_MESSAGE_LIMIT_REACHED') {
+        window.dispatchEvent(new CustomEvent('app:first-contact-limit', { detail: result.allowance || null }));
+      }
       attachmentStatus.textContent = result.error || 'The attachment could not be uploaded.';
       if (callbacks.onFailure) callbacks.onFailure();
       return;
@@ -1373,9 +1577,7 @@ function refreshConversationPreview(message) {
   match.lastMessage = message;
   if (message.senderId === currentUserId) match.lastSentMessage = message;
   if (isChatInAppShell) {
-    const visibleMatches = activeChatTab === 'sent'
-      ? matches.filter((item) => item.lastSentMessage)
-      : matches;
+    const visibleMatches = getVisibleMatchesForTab(activeChatTab);
     renderConversationButtons(visibleMatches);
     for (const link of conversationList.querySelectorAll('[data-match-id]')) {
       link.classList.toggle('selected', link.dataset.matchId === currentMatchId);
@@ -1388,7 +1590,7 @@ function openReportDialog(target) {
   const context = document.querySelector('[data-report-context]');
   context.textContent = target.type === 'message'
     ? 'The message and conversation linked to your report are available to the safety team for review. Your report is kept confidential.'
-    : `Report ${currentMatch() ? currentMatch().person.name : 'this member'} to the safety team. Your report is kept confidential.`;
+    : `Report ${target.name || (currentMatch() && currentMatch().person.name) || 'this member'} to the safety team. Your report is kept confidential.`;
   reportForm.reset();
   document.querySelector('[data-report-status]').textContent = '';
   reportDialog.showModal();
@@ -1396,11 +1598,14 @@ function openReportDialog(target) {
 
 async function submitReport(event) {
   event.preventDefault();
-  if (!reportTarget || !currentMatchId) return;
+  if (!reportTarget) return;
+  const targetUserId = reportTarget.userId || (currentMatch() && currentMatch().person.id);
+  if ((reportTarget.type === 'message' && !currentMatchId)
+    || (reportTarget.type !== 'message' && !targetUserId)) return;
   const formData = new FormData(reportForm);
   const endpoint = reportTarget.type === 'message'
     ? `/api/messages/${encodeURIComponent(currentMatchId)}/${encodeURIComponent(reportTarget.messageId)}/report`
-    : `/api/profiles/${encodeURIComponent(currentMatch().person.id)}/report`;
+    : `/api/profiles/${encodeURIComponent(targetUserId)}/report`;
   const submitButton = reportForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   try {
@@ -1427,7 +1632,12 @@ async function submitReport(event) {
 async function blockCurrentMember() {
   const match = currentMatch();
   if (!match) return;
-  if (!window.confirm(`Block ${match.person.name}? They will no longer be able to message or call you.`)) return;
+  closeMessageMenu();
+  if (!await confirmChatAction(
+    `Block ${match.person.name}?`,
+    'They will no longer be able to message or call you.',
+    'Block member',
+  )) return;
   const button = document.querySelector('[data-block-user]');
   button.disabled = true;
   try {
@@ -1452,6 +1662,51 @@ async function blockCurrentMember() {
   }
 }
 
+async function blockPublicProfile(target) {
+  if (!target || typeof target.userId !== 'string' || !target.userId) return;
+  const name = typeof target.name === 'string' && target.name ? target.name : 'this member';
+  if (!await confirmChatAction(
+    `Block ${name}?`,
+    'They will no longer be able to message or call you.',
+    'Block member',
+  )) return;
+  try {
+    const response = await fetch(`/api/profiles/${encodeURIComponent(target.userId)}/block`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    if (response.status === 401) {
+      window.location.replace('/pages/login.html');
+      return;
+    }
+    const result = response.status === 204 ? {} : await response.json();
+    if (!response.ok) throw new Error(result.error || 'This member could not be blocked.');
+    const blockedMatch = matches.find((match) => String(match.person.id) === target.userId);
+    matches = matches.filter((match) => String(match.person.id) !== target.userId);
+    if (blockedMatch && currentMatchId === blockedMatch.id) {
+      currentMatchId = '';
+      if (result.callHistorySaved === false) {
+        chatFeedback.textContent = 'The member was blocked, but call history could not be saved.';
+      }
+    }
+    if (isChatInAppShell) renderAppConversations();
+    const url = new URL(window.location.href);
+    if (blockedMatch && url.searchParams.get('match') === blockedMatch.id) url.searchParams.delete('match');
+    url.searchParams.delete('view');
+    url.searchParams.delete('profileId');
+    url.searchParams.delete('profileMode');
+    url.searchParams.delete('profileTab');
+    window.history.replaceState({ section: url.searchParams.get('section') }, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  } catch (error) {
+    const status = document.querySelector('[data-public-profile-status]');
+    if (status) {
+      status.hidden = false;
+      status.textContent = error.message || 'This member could not be blocked.';
+    }
+  }
+}
+
 function setTyping(typing) {
   if (!socket || !socket.connected || !currentMatchId) return;
   socket.emit('typing', { matchId: currentMatchId, typing });
@@ -1462,7 +1717,76 @@ function recordingElapsedMilliseconds() {
   return Math.max(0, endTime - recordingStartedAt - recordingPausedDuration);
 }
 
+function setPreviewPlayIcon(isPlaying) {
+  if (!recordingPreviewPlay) return;
+  recordingPreviewPlay.setAttribute('aria-label', isPlaying ? 'Pause voice preview' : 'Play voice preview');
+  recordingPreviewPlay.title = isPlaying ? 'Pause voice preview' : 'Play voice preview';
+  recordingPreviewPlay.innerHTML = isPlaying
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"></path></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"></path></svg>';
+}
+
+function cleanupVoicePreview() {
+  if (previewAudio) {
+    previewAudio.pause();
+    previewAudio.src = '';
+    previewAudio = null;
+  }
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = '';
+  }
+  if (recordingPreviewBox) recordingPreviewBox.hidden = true;
+  if (recordingPreviewRange) recordingPreviewRange.value = '0';
+  if (recordingPreviewTime) recordingPreviewTime.textContent = '0:00';
+  setPreviewPlayIcon(false);
+}
+
+function prepareVoicePreview() {
+  cleanupVoicePreview();
+  if (!recordingPreviewBox || !recorder || !recordingChunks.length) return;
+  const blob = new Blob(recordingChunks, { type: recorder.mimeType || 'audio/webm' });
+  if (!blob.size) return;
+  previewUrl = URL.createObjectURL(blob);
+  previewAudio = new Audio(previewUrl);
+  const fallbackDurationSec = Math.max(1, Math.round(recordingElapsedMilliseconds() / 1000));
+  if (recordingPreviewTime) recordingPreviewTime.textContent = formatVoiceTime(fallbackDurationSec);
+  if (recordingPreviewRange) recordingPreviewRange.value = '0';
+  recordingPreviewBox.hidden = false;
+
+  previewAudio.addEventListener('timeupdate', () => {
+    if (!previewAudio) return;
+    const total = Number.isFinite(previewAudio.duration) && previewAudio.duration > 0
+      ? previewAudio.duration
+      : fallbackDurationSec;
+    if (recordingPreviewRange) {
+      recordingPreviewRange.value = String(Math.min(100, (previewAudio.currentTime / total) * 100));
+    }
+    if (recordingPreviewTime) {
+      recordingPreviewTime.textContent = formatVoiceTime(previewAudio.currentTime);
+    }
+  });
+  previewAudio.addEventListener('ended', () => {
+    setPreviewPlayIcon(false);
+    if (recordingPreviewRange) recordingPreviewRange.value = '0';
+    if (recordingPreviewTime) recordingPreviewTime.textContent = formatVoiceTime(fallbackDurationSec);
+  });
+}
+
+function toggleVoicePreviewPlay() {
+  if (!previewAudio) return;
+  if (previewAudio.paused) {
+    previewAudio.play().then(() => setPreviewPlayIcon(true)).catch(() => {
+      attachmentStatus.textContent = 'Could not play the voice preview in this browser.';
+    });
+  } else {
+    previewAudio.pause();
+    setPreviewPlayIcon(false);
+  }
+}
+
 function resetVoiceRecordingUi() {
+  cleanupVoicePreview();
   chatForm.classList.remove('is-recording');
   voiceRecordingBar.hidden = true;
   voiceRecordingBar.classList.remove('is-paused');
@@ -1488,13 +1812,22 @@ function cancelVoiceRecording() {
 function toggleVoiceRecordingPause() {
   if (!recorder) return;
   if (recorder.state === 'recording') {
+    if (typeof recorder.requestData === 'function') {
+      try {
+        recorder.requestData();
+      } catch {
+        // Some browsers flush on pause without requestData.
+      }
+    }
     recorder.pause();
     recordingPausedAt = Date.now();
     voiceRecordingBar.classList.add('is-paused');
     recordingPauseButton.setAttribute('aria-label', 'Resume recording');
     recordingPauseButton.title = 'Resume recording';
-    recordingPauseButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"></path></svg>';
+    recordingPauseButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v4m-3 0h6"></path></svg>';
+    window.setTimeout(prepareVoicePreview, 80);
   } else if (recorder.state === 'paused') {
+    cleanupVoicePreview();
     recorder.resume();
     recordingPausedDuration += Date.now() - recordingPausedAt;
     recordingPausedAt = 0;
@@ -1554,7 +1887,7 @@ async function recordVoiceNote() {
         : recorder.mimeType.startsWith('audio/ogg') ? 'ogg' : 'webm';
       uploadMedia(new File([blob], `voice-note.${extension}`, { type: recorder.mimeType }), duration, targetMatchId);
     }, { once: true });
-    recorder.start();
+    recorder.start(250);
     chatForm.classList.add('is-recording');
     voiceRecordingBar.hidden = false;
     recordingTimer.textContent = '0:00';
@@ -1947,6 +2280,9 @@ chatForm.addEventListener('submit', (event) => {
     body: JSON.stringify({ body, replyToId: submittedReplyId }),
   }).then(async (response) => {
     const result = await response.json();
+    if (response.status === 403 && result.code === 'FREE_MESSAGE_LIMIT_REACHED') {
+      window.dispatchEvent(new CustomEvent('app:first-contact-limit', { detail: result.allowance || null }));
+    }
     if (!response.ok) throw new Error(result.error || 'The message could not be sent.');
     onSent({ message: result.message });
   }).catch((error) => {
@@ -1965,6 +2301,16 @@ recordButton.addEventListener('click', recordVoiceNote);
 recordingCancelButton.addEventListener('click', cancelVoiceRecording);
 recordingPauseButton.addEventListener('click', toggleVoiceRecordingPause);
 recordingSendButton.addEventListener('click', stopVoiceRecording);
+if (recordingPreviewPlay) recordingPreviewPlay.addEventListener('click', toggleVoicePreviewPlay);
+if (recordingPreviewRange) {
+  recordingPreviewRange.addEventListener('input', () => {
+    if (!previewAudio) return;
+    const total = Number.isFinite(previewAudio.duration) && previewAudio.duration > 0
+      ? previewAudio.duration
+      : Math.max(1, recordingElapsedMilliseconds() / 1000);
+    previewAudio.currentTime = (Number(recordingPreviewRange.value) / 100) * total;
+  });
+}
 chatMoreToggle.addEventListener('click', () => {
   chatMoreMenu.hidden = !chatMoreMenu.hidden;
   chatMoreToggle.setAttribute('aria-expanded', String(!chatMoreMenu.hidden));
@@ -1980,11 +2326,49 @@ chatMoreMenu.addEventListener('click', (event) => {
     else conversationSearch.focus();
   }
 });
+function openActiveMatchProfile() {
+  const match = currentMatch();
+  if (!match || !match.person || !match.person.id) return;
+  if (typeof window.openPublicProfile === 'function') {
+    window.openPublicProfile(match.person.id);
+    return;
+  }
+  window.location.assign(`/pages/app.html?section=chat&view=profile&profileId=${encodeURIComponent(match.person.id)}`);
+}
+
+const chatHeaderPhoto = document.querySelector('[data-chat-photo]');
+if (chatHeaderPhoto) {
+  chatHeaderPhoto.addEventListener('click', openActiveMatchProfile);
+  chatHeaderPhoto.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openActiveMatchProfile();
+    }
+  });
+}
+
+document.addEventListener('app:section-change', (event) => {
+  if (event.detail && event.detail.section === 'chat' && event.detail.view === 'section' && currentMatchId) {
+    setChatConversationOpen(true);
+  }
+});
+
 chatBackButton.addEventListener('click', () => {
+  const previousMatchId = currentMatchId;
+  currentMatchId = '';
+  const url = new URL(window.location.href);
+  url.searchParams.delete('match');
+  window.history.replaceState({}, '', url);
   setChatConversationOpen(false);
+  activeConversation.hidden = true;
+  chatPlaceholder.hidden = false;
+  conversationList.scrollTop = savedConversationScrollTop;
   const selectedConversation = [...conversationList.querySelectorAll('[data-match-id]')]
-    .find((link) => link.dataset.matchId === currentMatchId);
-  if (selectedConversation) selectedConversation.focus();
+    .find((link) => link.dataset.matchId === previousMatchId);
+  if (selectedConversation) {
+    selectedConversation.classList.remove('selected');
+    selectedConversation.focus();
+  }
 });
 chatMoreToggle.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeChatMoreMenu();
@@ -2000,6 +2384,14 @@ document.querySelector('[data-start-audio-call]').addEventListener('click', () =
 document.querySelector('[data-start-video-call]').addEventListener('click', () => startCall('video'));
 document.querySelector('[data-report-user]').addEventListener('click', () => {
   if (currentMatch()) openReportDialog({ type: 'user' });
+});
+document.addEventListener('app:report-profile', (event) => {
+  const target = event.detail || {};
+  if (typeof target.userId !== 'string' || !target.userId) return;
+  openReportDialog({ type: 'user', userId: target.userId, name: target.name });
+});
+document.addEventListener('app:block-profile', (event) => {
+  void blockPublicProfile(event.detail || {});
 });
 document.querySelector('[data-block-user]').addEventListener('click', blockCurrentMember);
 document.querySelector('[data-close-report]').addEventListener('click', () => reportDialog.close());
@@ -2152,6 +2544,16 @@ if (typeof window.io === 'function') {
   socket.on('connect_error', () => {
     chatFeedback.textContent = 'Live chat is reconnecting. Text messages can still be sent.';
   });
+  let conversationRefreshTimer = null;
+  const refreshConversationsLive = () => {
+    clearTimeout(conversationRefreshTimer);
+    conversationRefreshTimer = setTimeout(() => {
+      loadConversations().catch(() => {});
+    }, 300);
+  };
+  socket.on('match:created', refreshConversationsLive);
+  socket.on('profile:updated', refreshConversationsLive);
+  window.addEventListener('app:profile-updated', refreshConversationsLive);
 }
 
 loadConversations().catch((error) => {
@@ -2170,6 +2572,11 @@ loadConversations().catch((error) => {
 
 chatTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
+    savedConversationScrollTop = conversationList.scrollTop;
+    currentMatchId = '';
+    const url = new URL(window.location.href);
+    url.searchParams.delete('match');
+    window.history.replaceState({}, '', url);
     activeChatTab = tab.dataset.chatTab;
     chatTabs.forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
     if (activeChatTab === 'sent') {
@@ -2183,10 +2590,7 @@ chatTabs.forEach((tab) => {
 
 conversationSearch.addEventListener('input', () => {
   if (!conversationsLoaded) return;
-  const visibleMatches = activeChatTab === 'sent'
-    ? matches.filter((match) => match.lastSentMessage)
-    : matches;
-  renderConversationButtons(visibleMatches);
+  renderConversationButtons(getVisibleMatchesForTab(activeChatTab));
 });
 
 conversationSearchToggle.addEventListener('click', () => {
@@ -2204,6 +2608,25 @@ conversationSearch.addEventListener('keydown', (event) => {
 document.addEventListener('app:section-change', (event) => {
   if (event.detail.section !== 'chat') setChatConversationOpen(false);
   if (event.detail.section === 'chat' && conversationsLoaded) renderAppConversations();
+});
+
+document.addEventListener('app:open-match-target', (event) => {
+  const matchId = event.detail && event.detail.matchId;
+  if (typeof matchId !== 'string' || !matchId) return;
+  currentMatchId = matchId;
+  if (!conversationsLoaded) return;
+  const match = matches.find((item) => item.id === matchId);
+  if (!match) {
+    currentMatchId = '';
+    chatFeedback.textContent = 'This conversation is not available.';
+    return;
+  }
+  activeChatTab = 'conversations';
+  chatTabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.chatTab === activeChatTab)));
+  document.querySelector('.chat-view').setAttribute('aria-labelledby', 'chat-conversations-tab');
+  chatEmptyState.hidden = true;
+  chatLayout.hidden = false;
+  selectMatch(match);
 });
 
 document.addEventListener('visibilitychange', () => {

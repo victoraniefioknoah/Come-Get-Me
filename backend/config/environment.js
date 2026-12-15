@@ -1,4 +1,6 @@
 // Validates required secrets and optional integrations before the server starts.
+const path = require('node:path');
+
 function validateEnvironment() {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
@@ -53,8 +55,9 @@ function validateEnvironment() {
   if (process.env.WEBRTC_TURN_URL && !/^turns?:[^\s/][^\s]*$/i.test(process.env.WEBRTC_TURN_URL)) {
     throw new Error('WEBRTC_TURN_URL must use the turn: or turns: scheme.');
   }
-  if (process.env.NODE_ENV === 'production' && !process.env.UPLOAD_DIRECTORY) {
-    throw new Error('UPLOAD_DIRECTORY must point to a persistent production storage mount.');
+  if (process.env.NODE_ENV === 'production'
+    && (!process.env.UPLOAD_DIRECTORY || !path.isAbsolute(process.env.UPLOAD_DIRECTORY))) {
+    throw new Error('UPLOAD_DIRECTORY must be an absolute path to a persistent production storage mount.');
   }
   const locationProvider = process.env.LOCATION_GEOCODER_BASE_URL;
   if (process.env.NODE_ENV === 'production' && !locationProvider) {

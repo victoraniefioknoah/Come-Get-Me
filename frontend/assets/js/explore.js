@@ -8,14 +8,10 @@
   const searchInput = searchForm.querySelector('[name="q"]');
   const filterForm = section.querySelector('[data-explore-filter-form]');
   const filterDialog = section.querySelector('[data-refine-dialog]');
-  const profileDialog = section.querySelector('[data-profile-dialog]');
-  const exploreStatus = section.querySelector('[data-explore-status]');
   const profilesById = new Map();
-  const likingProfiles = new Set();
   const defaultFilters = { minAge: '18', maxAge: '100', gender: '', interests: '', location: '' };
   const filters = { ...defaultFilters };
   let searchTerm = '';
-  let activeProfile = null;
   let initialized = false;
 
   const sectionStates = Object.fromEntries(modes.map((mode) => [
@@ -91,7 +87,6 @@
       state.hasMore = Boolean(payload.hasMore);
       updateExplorePageUrl(mode, state.page);
       profiles.forEach((profile) => {
-        profile._exploreMode = mode;
         profilesById.set(profile.id, profile);
       });
       renderProfiles(state, profiles, mode);
@@ -144,8 +139,13 @@
     copy.className = 'explore-card-copy';
     const title = document.createElement('span');
     title.className = 'explore-card-title';
-    title.textContent = `${profile.name}, ${profile.age}`;
-    window.CGMVerifiedBadge?.appendBadge(title, profile.identityVerified);
+    const name = document.createElement('span');
+    name.textContent = profile.name;
+    const verificationBadge = window.CGMVerifiedBadge?.appendMemberBadge(name, profile);
+    const age = document.createElement('span');
+    age.textContent = `, ${profile.age}`;
+    if (verificationBadge) age.className = 'cgm-verified-age-after-badge';
+    title.append(name, age);
     const city = document.createElement('span');
     city.className = 'explore-card-city';
     city.textContent = profile.city || 'Location not shared';
@@ -173,129 +173,15 @@
     const image = document.createElement('img');
     image.alt = `${profile.name}'s profile`;
     image.loading = 'lazy';
-    const photoUrl = safePhotoUrl(profile.photoUrl);
-    if (photoUrl) {
-      image.src = photoUrl;
-      image.addEventListener('error', () => {
+    const hasPhoto = window.CGMImages.setProfileImage(image, profile, {
+      fallback: null,
+      onError: () => {
         wrapper.classList.add('is-placeholder');
-        image.remove();
-      }, { once: true });
-    } else {
-      wrapper.classList.add('is-placeholder');
-    }
+      },
+    });
+    if (!hasPhoto) wrapper.classList.add('is-placeholder');
     wrapper.append(image);
     return wrapper;
-  }
-
-  function safePhotoUrl(value) {
-    if (typeof value !== 'string' || !value.trim()) return '';
-    try {
-      const url = new URL(value, window.location.origin);
-      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
-    } catch {
-      return '';
-    }
-  }
-
-  function openProfile(profile, mode) {
-    if (!profile) return;
-    activeProfile = profile;
-    const photoButton = section.querySelector('[data-dialog-photo-open]');
-    const photo = section.querySelector('[data-dialog-photo]');
-    const photoUrl = safePhotoUrl(profile.photoUrl);
-    if (photoUrl) {
-      photo.src = photoUrl;
-      photoButton.hidden = false;
-      photoButton.setAttribute('aria-label', `View ${profile.name}'s photos full size`);
-    } else {
-      photo.removeAttribute('src');
-      photoButton.hidden = true;
-    }
-    photo.alt = photoUrl ? `${profile.name}'s profile` : '';
-    const dialogNameEl = section.querySelector('[data-dialog-name]');
-    dialogNameEl.textContent = `${profile.name}, ${profile.age}`;
-    window.CGMVerifiedBadge?.appendBadge(dialogNameEl, profile.identityVerified);
-    section.querySelector('[data-dialog-location]').textContent = profile.city || 'Location not shared';
-    const income = section.querySelector('[data-dialog-income]');
-    income.textContent = profile.incomeBracket ? `Income range: ${profile.incomeBracket}` : '';
-    income.hidden = !profile.incomeBracket;
-    section.querySelector('[data-dialog-bio]').textContent = profile.bio || 'No introduction added yet.';
-    const interests = section.querySelector('[data-dialog-interests]');
-    interests.replaceChildren();
-    (profile.interests || []).forEach((interest) => {
-      const tag = document.createElement('span');
-      tag.className = 'interest-tag';
-      tag.textContent = interest;
-      interests.append(tag);
-    });
-    const likeButton = section.querySelector('[data-dialog-like]');
-    likeButton.dataset.profileId = profile.id;
-    likeButton.hidden = mode === 'liked';
-    section.querySelector('[data-dialog-liked]').hidden = mode !== 'liked';
-    profileDialog.showModal();
-    window.recordProfileView(profile.id).catch((error) => {
-      showExploreMessage(error.message || 'We could not record this profile view.');
-    });
-  }
-
-  function showExploreMessage(message, matchId) {
-    exploreStatus.replaceChildren(document.createTextNode(message));
-    if (matchId) {
-      exploreStatus.append(document.createTextNode(' '));
-      const link = document.createElement('a');
-      link.href = `/pages/app.html?section=chat&match=${encodeURIComponent(matchId)}`;
-      link.textContent = 'Open messages';
-      exploreStatus.append(link);
-    }
-    exploreStatus.hidden = false;
-  }
-
-  async function likeProfile(profile, button) {
-    if (!profile || likingProfiles.has(profile.id)) return;
-    likingProfiles.add(profile.id);
-    setLikeButtonsDisabled(profile.id, true);
-    const originalText = button.textContent;
-    button.textContent = 'Sending…';
-
-    try {
-      const response = await fetch(`/api/discover/${encodeURIComponent(profile.id)}/response`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'like' }),
-      });
-      const payload = await response.json();
-      if (response.status === 401) {
-        window.location.assign('/pages/login.html');
-        return;
-      }
-      if (response.status === 409 || response.status === 404) {
-        showExploreMessage('That profile is no longer available in Explore. Your results have been refreshed.');
-        await refreshAllSections();
-        return;
-      }
-      if (!response.ok) throw new Error(payload.error || 'Your Like could not be sent.');
-
-      if (profileDialog.open) profileDialog.close();
-      activeProfile = null;
-      showExploreMessage(
-        payload.matched ? `It is a match with ${profile.name}!` : `You liked ${profile.name}.`,
-        payload.matched ? payload.matchId : null,
-      );
-      await refreshAllSections();
-    } catch (error) {
-      showExploreMessage(error.message || 'Your Like could not be sent. Please try again.');
-      button.textContent = originalText;
-    } finally {
-      likingProfiles.delete(profile.id);
-      setLikeButtonsDisabled(profile.id, false);
-    }
-  }
-
-  function setLikeButtonsDisabled(profileId, disabled) {
-    section.querySelectorAll('[data-like-profile]').forEach((button) => {
-      if (button.dataset.profileId === profileId) button.disabled = disabled;
-    });
   }
 
   function readPageCounts() {
@@ -432,11 +318,6 @@
   section.querySelector('[data-clear-filters]').addEventListener('click', () => {
     setFilters({ minAge: '18', maxAge: '100', gender: '', interests: '', location: '' });
   });
-  section.querySelector('[data-profile-close]').addEventListener('click', () => profileDialog.close());
-  section.querySelector('[data-dialog-photo-open]').addEventListener('click', () => {
-    if (activeProfile) window.CGMProfilePhotoViewer.open(activeProfile, 0);
-  });
-
   section.querySelectorAll('[data-load-more]').forEach((button) => {
     button.addEventListener('click', () => loadSection(button.dataset.loadMore));
   });
@@ -445,11 +326,9 @@
     const openButton = event.target.closest('[data-profile-open]');
     if (openButton) {
       const profile = profilesById.get(openButton.dataset.profileId);
-      openProfile(profile, profile && profile._exploreMode);
+      if (profile) window.openPublicProfile(profile.id);
       return;
     }
-    const likeButton = event.target.closest('[data-like-profile]');
-    if (likeButton) likeProfile(profilesById.get(likeButton.dataset.profileId) || activeProfile, likeButton);
   });
 
   function initExploreIfActive() {
@@ -475,4 +354,18 @@
       restoreSections();
     }
   });
+
+  if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
+    let exploreRefreshTimer = null;
+    const refreshExploreLive = () => {
+      if (!initialized) return;
+      clearTimeout(exploreRefreshTimer);
+      exploreRefreshTimer = setTimeout(() => {
+        restoreSections();
+      }, 300);
+    };
+    window.AppRealtime.on('profile:updated', refreshExploreLive);
+    window.AppRealtime.on('match:created', refreshExploreLive);
+    window.AppRealtime.on('interest:updated', refreshExploreLive);
+  }
 })();

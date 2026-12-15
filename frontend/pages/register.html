@@ -123,8 +123,11 @@
           <p class="signup-step-copy">Use a password only you know. It must meet each requirement below.</p>
           <label for="password">Password</label>
           <div class="password-control">
-            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="50" required>
-            <button type="button" class="password-visibility" data-password-toggle aria-label="Show password">Show</button>
+            <input id="password" name="password" type="password" data-password-input autocomplete="new-password" minlength="8" maxlength="50" required>
+            <button type="button" class="password-visibility" data-password-toggle data-password-label="password" aria-controls="password" aria-label="Show password" aria-pressed="false">
+              <svg data-password-icon="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              <svg data-password-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.7A10.7 10.7 0 0 1 12 5.5c6.1 0 9.5 6.5 9.5 6.5a15.3 15.3 0 0 1-3.1 3.8M6.2 6.2C3.9 7.8 2.5 12 2.5 12s3.4 6.5 9.5 6.5a10.5 10.5 0 0 0 4-.8"/></svg>
+            </button>
           </div>
           <ul class="password-rules" aria-live="polite">
             <li data-password-rule="length">8–50 characters</li>
@@ -134,7 +137,13 @@
             <li data-password-rule="email">Does not contain your email name</li>
           </ul>
           <label for="passwordConfirm">Confirm password</label>
-          <input id="passwordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="50" required>
+          <div class="password-control">
+            <input id="passwordConfirm" name="passwordConfirm" type="password" data-password-input autocomplete="new-password" minlength="8" maxlength="50" required>
+            <button type="button" class="password-visibility" data-password-toggle data-password-label="password confirmation" aria-controls="passwordConfirm" aria-label="Show password confirmation" aria-pressed="false">
+              <svg data-password-icon="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              <svg data-password-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.7A10.7 10.7 0 0 1 12 5.5c6.1 0 9.5 6.5 9.5 6.5a15.3 15.3 0 0 1-3.1 3.8M6.2 6.2C3.9 7.8 2.5 12 2.5 12s3.4 6.5 9.5 6.5a10.5 10.5 0 0 0 4-.8"/></svg>
+            </button>
+          </div>
           <label class="signup-choice-option signup-terms"><input type="checkbox" name="termsAccepted" value="true" required>I agree to the <a href="/pages/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/pages/privacy.html" target="_blank" rel="noopener">Privacy</a>.</label>
         </fieldset>
         <p class="form-message" aria-live="polite"></p>
@@ -158,6 +167,7 @@
   <script src="/assets/js/admin_entry.js" defer></script>
   <script src="/assets/js/placedb_country_data.js" defer></script>
   <script src="/assets/js/location_data.js" defer></script>
+  <script src="/assets/js/password_visibility.js" defer></script>
   <script src="/assets/js/auth.js" defer></script>
   <script src="/assets/js/location_picker.js" defer></script>
   <script src="/assets/js/custom_select.js" defer></script>

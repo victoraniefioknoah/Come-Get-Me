@@ -14,7 +14,6 @@ if (authForm?.dataset.authForm === 'register') {
   const message = authForm.querySelector('.form-message');
   const password = authForm.elements.password;
   const confirmPassword = authForm.elements.passwordConfirm;
-  const passwordToggle = authForm.querySelector('[data-password-toggle]');
   const passwordRules = [...authForm.querySelectorAll('[data-password-rule]')];
   const genderOptionsToggle = authForm.querySelector('[data-gender-options-toggle]');
   const genderExtraOptions = [...authForm.querySelectorAll('.gender-extra')];
@@ -316,15 +315,6 @@ if (authForm?.dataset.authForm === 'register') {
   backButton.addEventListener('click', () => {
     if (currentStep > 0) showStep(currentStep - 1);
   });
-  if (passwordToggle) {
-    passwordToggle.addEventListener('click', () => {
-      const reveal = password.type === 'password';
-      password.type = reveal ? 'text' : 'password';
-      confirmPassword.type = reveal ? 'text' : 'password';
-      passwordToggle.textContent = reveal ? 'Hide' : 'Show';
-      passwordToggle.setAttribute('aria-label', `${reveal ? 'Hide' : 'Show'} password`);
-    });
-  }
   if (genderOptionsToggle) {
     genderOptionsToggle.addEventListener('click', () => {
       const showAll = genderOptionsToggle.getAttribute('aria-expanded') === 'false';

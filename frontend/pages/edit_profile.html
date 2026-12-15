@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
 </head>
 <body class="dashboard-page">
   <header class="dashboard-header">
@@ -20,6 +20,12 @@
     <nav aria-label="Account actions"><button type="button" class="logout-button" data-logout>Save and log out</button></nav>
   </header>
   <main class="profile-editor">
+    <nav class="profile-field-edit-nav" data-focused-edit-nav aria-label="Profile detail editing" hidden>
+      <a href="/pages/app.html?section=meet_me&amp;view=profile&amp;profileMode=edit" data-focused-edit-back aria-label="Back to your profile">
+        <span aria-hidden="true">←</span>
+      </a>
+      <span data-focused-edit-category></span>
+    </nav>
     <section class="profile-welcome" data-onboarding-welcome hidden>
       <span class="eyebrow">A new chapter</span>
       <h1>Your account is <em>ready.</em></h1>
@@ -497,6 +503,7 @@
   </main>
   <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
   <script src="/assets/js/admin_entry.js" defer></script>
+  <script src="/assets/js/member_images.js?v=1" defer></script>
   <script src="/assets/js/placedb_country_data.js" defer></script>
   <script src="/assets/js/location_data.js" defer></script>
   <script src="/vendor/libphonenumber-js/libphonenumber-max.js" defer></script>
@@ -504,6 +511,6 @@
   <script src="/assets/js/phone_verification.js" defer></script>
   <script src="/assets/js/custom_select.js" defer></script>
   <script src="/assets/js/global_footer.js" defer></script>
-  <script type="module" src="/assets/js/profile.js"></script>
+  <script type="module" src="/assets/js/profile.js?v=7"></script>
 </body>
 </html>

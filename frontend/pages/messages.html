@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=7">
+  <link rel="stylesheet" href="/assets/css/photo_viewer.css?v=1">
 </head>
 <body class="dashboard-page">
   <header class="dashboard-header">
@@ -40,7 +41,7 @@
         <div class="conversation-placeholder" data-chat-placeholder><span>♡</span><p>Choose a match to start a conversation.</p></div>
         <div class="active-conversation" data-active-conversation hidden>
           <header class="chat-header">
-            <button class="chat-back-button" type="button" data-chat-back aria-label="Back to conversations" title="Back to conversations">
+            <button class="chat-back-button" type="button" data-chat-back aria-label="Back" title="Back">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
             </button>
             <img data-chat-photo alt="">
@@ -102,6 +103,13 @@
               <button class="chat-voice-recording-action" type="button" data-record-cancel aria-label="Discard recording" title="Discard recording">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="M10 11v5m4-5v5"></path></svg>
               </button>
+              <div class="chat-voice-preview-inline" data-record-preview hidden>
+                <button class="chat-voice-preview-play" type="button" data-record-preview-play aria-label="Play voice preview" title="Play voice preview">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"></path></svg>
+                </button>
+                <span class="chat-voice-preview-time" data-record-preview-time>0:00</span>
+                <input class="chat-voice-preview-range" type="range" min="0" max="100" value="0" step="0.1" data-record-preview-range aria-label="Voice preview progress">
+              </div>
               <span class="chat-recording-indicator" aria-hidden="true"></span>
               <span class="chat-recording-time" data-record-timer>0:00</span>
               <div class="chat-recording-waveform" data-recording-waveform aria-hidden="true"></div>
@@ -162,10 +170,12 @@
   </main>
   <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
   <script src="/assets/js/admin_entry.js" defer></script>
-  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/assets/js/verified_badge.js?v=2" defer></script>
+  <script src="/assets/js/member_images.js?v=1" defer></script>
+  <script src="/assets/js/profile_photo_viewer.js?v=6" defer></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/assets/js/realtime.js" defer></script>
-  <script src="/assets/js/messages.js?v=3" defer></script>
+  <script src="/assets/js/messages.js?v=7" defer></script>
   <script src="/assets/js/global_footer.js" defer></script>
 </body>
 </html>

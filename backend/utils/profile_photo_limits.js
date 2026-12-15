@@ -1,5 +1,5 @@
 const FREE_PROFILE_PHOTO_LIMIT = 3;
-const PREMIUM_PROFILE_PHOTO_LIMIT = 5;
+const PREMIUM_PROFILE_PHOTO_LIMIT = 6;
 
 function getProfilePhotoLimit(user) {
   return user && user.membershipPlan === 'premium'

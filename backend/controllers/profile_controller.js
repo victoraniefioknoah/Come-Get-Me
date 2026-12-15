@@ -20,7 +20,8 @@ const {
   PUBLIC_PROFILE_CONTACT_ERROR,
   findProfileContactViolations,
 } = require('../utils/contact_detection');
-const { emitToAdmin, emitToUser } = require('../services/realtime_service');
+const { emitToAdmin, emitToMembers, emitToUser } = require('../services/realtime_service');
+const { emitBadgeCounts } = require('../services/badge_counts_service');
 
 const profileFields = [
   'birthDate', 'gender', 'genderShown', 'ethnicity', 'interestedIn', 'relationshipGoals', 'relationshipStatus',
@@ -270,6 +271,8 @@ const saveMyProfile = asyncHandler(async (req, res) => {
     { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
   );
   emitToUser(req, req.user.id, 'profile:updated', { userId: String(req.user.id) });
+  emitToMembers(req, 'profile:updated', { userId: String(req.user.id) });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(req.user.id) });
   res.json({
     profile: serializeOwnProfile(profile, req.user),
     ...(locationEstimateAvailable === undefined ? {} : { locationEstimateAvailable }),
@@ -311,6 +314,9 @@ const uploadProfilePhotos = asyncHandler(async (req, res) => {
       { $set: updates },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
     );
+    emitToUser(req, req.user.id, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+    emitToMembers(req, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+    emitToAdmin(req, 'admin:member-updated', { userId: String(req.user.id) });
     return res.status(201).json({ profile: serializeOwnProfile(profile, req.user) });
   } catch (error) {
     for (const fileName of storedFiles) {
@@ -346,6 +352,9 @@ const reorderProfilePhotos = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!updated) return res.status(409).json({ error: 'Your photos changed. Refresh and try again.' });
+  emitToUser(req, req.user.id, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToMembers(req, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(req.user.id) });
   res.json({ profile: serializeOwnProfile(updated, req.user) });
 });
 
@@ -377,6 +386,9 @@ const removeProfilePhoto = asyncHandler(async (req, res) => {
     console.error('Unable to remove a deleted profile photo:', error.message);
     warning = 'The photo was removed from your profile, but its stored file needs cleanup.';
   }
+  emitToUser(req, req.user.id, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToMembers(req, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(req.user.id) });
   res.json({ profile: serializeOwnProfile(updated, req.user), warning });
 });
 
@@ -417,6 +429,9 @@ const replaceProfilePhoto = asyncHandler(async (req, res) => {
     console.error('Unable to remove a replaced profile photo:', error.message);
     warning = 'Your cropped photo was saved, but its previous file needs cleanup.';
   }
+  emitToUser(req, req.user.id, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToMembers(req, 'profile:updated', { userId: String(req.user.id), photoUpdated: true });
+  emitToAdmin(req, 'admin:member-updated', { userId: String(req.user.id) });
   res.json({ profile: serializeOwnProfile(updated, req.user), warning });
 });
 
@@ -492,18 +507,19 @@ const recordProfileView = asyncHandler(async (req, res) => {
   try {
     await ProfileView.findOneAndUpdate(
       view,
-      { $set: { lastViewedAt: new Date() }, $setOnInsert: view },
+      { $set: { lastViewedAt: new Date(), seenAt: null }, $setOnInsert: view },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;
-    await ProfileView.updateOne(view, { $set: { lastViewedAt: new Date() } });
+    await ProfileView.updateOne(view, { $set: { lastViewedAt: new Date(), seenAt: null } });
   }
 
   emitToUser(req, targetUserId, 'interest:updated', {
     type: 'view',
     fromUserId: String(req.user._id),
   });
+  emitBadgeCounts(req, targetUserId);
   res.status(204).end();
 });
 

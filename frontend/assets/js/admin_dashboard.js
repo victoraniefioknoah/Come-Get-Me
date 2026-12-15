@@ -292,7 +292,10 @@ async function loadMember(memberId) {
         const figure = document.createElement('figure');
         const image = document.createElement('img');
         image.className = 'admin-profile-photo';
-        image.src = `/api/admin/members/${encodeURIComponent(memberId)}/photos/${photoIndex}`;
+        window.CGMImages.setImageUrl(
+          image,
+          `/api/admin/members/${encodeURIComponent(memberId)}/photos/${photoIndex}`,
+        );
         image.alt = `Profile photo ${photoIndex + 1} for ${data.member.name}`;
         image.loading = 'lazy';
         figure.append(image);
@@ -454,7 +457,7 @@ async function loadPosts(page = adminPages.posts) {
       imageUrls.forEach((imageUrl, index) => {
         const image = document.createElement('img');
         image.className = 'admin-post-image';
-        image.src = imageUrl;
+        window.CGMImages.setImageUrl(image, imageUrl);
         image.alt = `Post attachment ${index + 1} of ${imageUrls.length}`;
         image.loading = 'lazy';
         copy.append(image);
@@ -849,11 +852,16 @@ if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
     clearTimeout(adminRefreshTimer);
     adminRefreshTimer = setTimeout(() => {
       if (currentAdminSection === 'dashboard') loadDashboard();
+      else if (currentAdminSection === 'members') loadMembers(adminPages.members);
       else if (currentAdminSection === 'support') loadSupport(adminPages.support);
       else if (currentAdminSection === 'content') { loadPosts(); loadComments(); }
       else if (currentAdminSection === 'relationships') loadRelationships();
+      else if (currentAdminSection === 'notifications') loadNotificationHistory(adminPages.notifications);
+      else if (currentAdminSection === 'settings') loadSettings();
+      else if (currentAdminSection === 'websiteCopy') loadWebsiteCopy();
+      else if (currentAdminSection === 'activity') loadActivity(adminPages.activity);
     }, 250);
   };
-  ['admin:contact-detection', 'admin:report-updated', 'admin:contact-message', 'admin:identity-review', 'feed:updated']
+  ['admin:contact-detection', 'admin:report-updated', 'admin:contact-message', 'admin:identity-review', 'admin:member-updated', 'feed:updated', 'platform:settings-updated']
     .forEach((eventName) => window.AppRealtime.on(eventName, refreshActiveAdminSection));
 }

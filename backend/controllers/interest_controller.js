@@ -5,27 +5,61 @@ const Profile = require('../models/profile');
 const ProfileView = require('../models/profile_view');
 const User = require('../models/user');
 const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers');
-const { publicProfilePhotoUrls } = require('../utils/profile_photo_urls');
+const { emitBadgeCounts, getBadgeCounts } = require('../services/badge_counts_service');
+const { primaryProfilePhotoUrl, publicProfilePhotoUrls } = require('../utils/profile_photo_urls');
 const { getPremiumProfileFields } = require('../utils/premium_profile_fields');
 
 const listInterests = asyncHandler(async (req, res) => {
   const query = parseInterestQuery(req.query);
   if (query.error) return res.status(400).json({ error: query.error });
 
-  const blockedByIds = await User.find({ blockedUserIds: req.user._id }).distinct('_id');
+  const [blockedByIds, ownProfile] = await Promise.all([
+    User.find({ blockedUserIds: req.user._id }).distinct('_id'),
+    query.filter === 'nearby'
+      ? Profile.findOne({ userId: req.user._id }).select('city').lean()
+      : null,
+  ]);
   const excludedIds = [...new Map(
     [...(req.user.blockedUserIds || []), ...blockedByIds].map((id) => [String(id), id]),
   ).values()];
-  const isViewsQuery = query.type === 'views';
-  const sourceModel = isViewsQuery ? ProfileView : Like;
-  const personIdField = isViewsQuery ? 'viewerUserId' : 'userId';
-  const matchStage = isViewsQuery
-    ? { viewedUserId: req.user._id }
-    : { targetUserId: req.user._id, action: { $in: ['like', 'super_like'] } };
+  const nearbyCity = ownProfile && typeof ownProfile.city === 'string'
+    ? ownProfile.city.trim()
+    : '';
+  if (query.filter === 'nearby' && !nearbyCity) {
+    return res.status(400).json({ error: 'Add a city to your profile to find nearby interest.' });
+  }
 
   const pipeline = [
-    { $match: matchStage },
-    { $addFields: { personId: `$${personIdField}` } },
+    { $match: { viewedUserId: req.user._id } },
+    {
+      $addFields: {
+        personId: '$viewerUserId',
+        eventType: { $literal: 'views' },
+        eventAction: { $literal: 'view' },
+        activityAt: '$lastViewedAt',
+      },
+    },
+    {
+      $unionWith: {
+        coll: Like.collection.name,
+        pipeline: [
+          {
+            $match: {
+              targetUserId: req.user._id,
+              action: { $in: ['like', 'super_like'] },
+            },
+          },
+          {
+            $addFields: {
+              personId: '$userId',
+              eventType: { $literal: 'likes' },
+              eventAction: '$action',
+              activityAt: '$createdAt',
+            },
+          },
+        ],
+      },
+    },
     { $match: { personId: { $nin: excludedIds } } },
     {
       $lookup: {
@@ -49,13 +83,46 @@ const listInterests = asyncHandler(async (req, res) => {
     {
       $match: {
         'profile.discoverable': { $ne: false },
-        'profile.faceVerifiedAt': { $ne: null },
+      },
+    },
+  ];
+
+  if (query.filter === 'verified') {
+    pipeline.push({ $match: { 'profile.faceVerifiedAt': { $ne: null } } });
+  }
+  if (query.filter === 'nearby') {
+    pipeline.push({
+      $match: {
+        'profile.city': new RegExp(`^${escapeRegExp(nearbyCity)}$`, 'i'),
+      },
+    });
+  }
+
+  pipeline.push(
+    { $sort: { activityAt: -1, _id: -1 } },
+    {
+      $group: {
+        _id: '$personId',
+        activityAt: { $max: '$activityAt' },
+        hasViewed: { $max: { $cond: [{ $eq: ['$eventType', 'views'] }, 1, 0] } },
+        hasLiked: { $max: { $cond: [{ $eq: ['$eventType', 'likes'] }, 1, 0] } },
+        hasSuperLiked: {
+          $max: {
+            $cond: [
+              { $and: [{ $eq: ['$eventType', 'likes'] }, { $eq: ['$eventAction', 'super_like'] }] },
+              1,
+              0,
+            ],
+          },
+        },
+        person: { $first: '$person' },
+        profile: { $first: '$profile' },
       },
     },
     {
       $lookup: {
         from: Like.collection.name,
-        let: { personId: '$personId' },
+        let: { personId: '$_id' },
         pipeline: [
           {
             $match: {
@@ -67,6 +134,7 @@ const listInterests = asyncHandler(async (req, res) => {
               },
             },
           },
+          { $sort: { createdAt: -1, _id: -1 } },
           { $project: { _id: 0, action: 1 } },
           { $limit: 1 },
         ],
@@ -78,8 +146,6 @@ const listInterests = asyncHandler(async (req, res) => {
         viewerAction: {
           $ifNull: [{ $arrayElemAt: ['$viewerResponse.action', 0] }, null],
         },
-        activityAt: isViewsQuery ? '$lastViewedAt' : '$createdAt',
-        interestAction: isViewsQuery ? { $literal: 'view' } : '$action',
       },
     },
     {
@@ -87,16 +153,13 @@ const listInterests = asyncHandler(async (req, res) => {
         status: { $cond: [{ $eq: ['$viewerAction', null] }, 'new', 'handled'] },
       },
     },
-  ];
-
-  pipeline.push(
     { $sort: { activityAt: -1, _id: -1 } },
     { $skip: (query.page - 1) * query.limit },
     { $limit: query.limit + 1 },
     {
       $project: {
-        _id: 1,
-        personId: 1,
+        _id: 0,
+        personId: '$_id',
         personName: '$person.name',
         birthDate: '$profile.birthDate',
         city: '$profile.city',
@@ -107,7 +170,15 @@ const listInterests = asyncHandler(async (req, res) => {
         photoFileNames: '$profile.photoFileNames',
         identityVerificationStatus: '$profile.identityVerificationStatus',
         faceVerifiedAt: '$profile.faceVerifiedAt',
-        action: '$interestAction',
+        hasViewed: { $eq: ['$hasViewed', 1] },
+        hasLiked: { $eq: ['$hasLiked', 1] },
+        action: {
+          $cond: [
+            { $eq: ['$hasLiked', 1] },
+            { $cond: [{ $eq: ['$hasSuperLiked', 1] }, 'super_like', 'like'] },
+            null,
+          ],
+        },
         viewerAction: 1,
         status: 1,
         createdAt: '$activityAt',
@@ -115,7 +186,7 @@ const listInterests = asyncHandler(async (req, res) => {
     },
   );
 
-  const results = await sourceModel.aggregate(pipeline);
+  const results = await ProfileView.aggregate(pipeline);
   const hasMore = results.length > query.limit;
   const visibleResults = results.slice(0, query.limit);
   const personIds = visibleResults.map((item) => item.personId);
@@ -134,11 +205,12 @@ const listInterests = asyncHandler(async (req, res) => {
 
   res.set('Cache-Control', 'no-store, private');
   res.json({
-    type: query.type,
+    filter: query.filter,
     interests: visibleResults.map((item) => ({
-      id: String(item._id),
+      id: String(item.personId),
       createdAt: item.createdAt,
-      type: query.type,
+      hasViewed: item.hasViewed,
+      hasLiked: item.hasLiked,
       action: item.action,
       viewerAction: item.viewerAction || null,
       status: item.status,
@@ -151,9 +223,10 @@ const listInterests = asyncHandler(async (req, res) => {
         bio: item.bio || '',
         ...getPremiumProfileFields(req.user, item),
         interests: item.interests || [],
-        photoUrl: item.photoUrl || '',
+        photoUrl: primaryProfilePhotoUrl(item.personId, item.photoFileNames, item.photoUrl),
         photoUrls: publicProfilePhotoUrls(item.personId, item.photoFileNames),
         identityVerified: isIdentityAndPhotoVerified(item),
+        selfieVerified: Boolean(item.faceVerifiedAt),
       },
     })),
     page: query.page,
@@ -164,18 +237,25 @@ const listInterests = asyncHandler(async (req, res) => {
 
 function parseInterestQuery(query) {
   if (query.direction !== undefined) {
-    return { error: 'Interest lists show profile views or Likes.' };
+    return { error: 'Choose everyone, verified, or nearby.' };
   }
-  const type = query.type === undefined ? 'views' : query.type;
-  if (typeof type !== 'string' || !['views', 'likes'].includes(type)) {
-    return { error: 'Choose profile views or Likes.' };
+  if (query.type !== undefined) {
+    return { error: 'Choose everyone, verified, or nearby.' };
+  }
+  const filter = query.filter === undefined ? 'everyone' : query.filter;
+  if (typeof filter !== 'string' || !['everyone', 'verified', 'nearby'].includes(filter)) {
+    return { error: 'Choose everyone, verified, or nearby.' };
   }
 
   const page = parseInteger(query.page, 1, 1, 1000);
   if (page.error) return page;
   const limit = parseInteger(query.limit, 12, 1, 24);
   if (limit.error) return limit;
-  return { type, page: page.value, limit: limit.value };
+  return { filter, page: page.value, limit: limit.value };
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function parseInteger(value, fallback, minimum, maximum) {
@@ -198,4 +278,28 @@ function calculateAge(birthDate) {
       || (today.getUTCMonth() === date.getUTCMonth() && today.getUTCDate() < date.getUTCDate()) ? 1 : 0);
 }
 
-module.exports = { listInterests };
+const markInterestsSeen = asyncHandler(async (req, res) => {
+  const type = req.body && typeof req.body.type === 'string' ? req.body.type : 'all';
+  if (!['all', 'views', 'likes'].includes(type)) {
+    return res.status(400).json({ error: 'Choose profile views, Likes, or all.' });
+  }
+  const now = new Date();
+  const tasks = [];
+  if (type === 'all' || type === 'views') {
+    tasks.push(ProfileView.updateMany(
+      { viewedUserId: req.user._id, seenAt: null },
+      { $set: { seenAt: now } },
+    ));
+  }
+  if (type === 'all' || type === 'likes') {
+    tasks.push(Like.updateMany(
+      { targetUserId: req.user._id, action: { $in: ['like', 'super_like'] }, seenAt: null },
+      { $set: { seenAt: now } },
+    ));
+  }
+  await Promise.all(tasks);
+  const counts = (await emitBadgeCounts(req, req.user._id)) || (await getBadgeCounts(req.user._id));
+  res.json(counts);
+});
+
+module.exports = { listInterests, markInterestsSeen };

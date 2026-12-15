@@ -5,6 +5,7 @@ const commentSchema = new mongoose.Schema({
   postId: { type: mongoose.Schema.Types.ObjectId, ref: 'Post', required: true, index: true },
   authorUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   parentCommentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Comment', default: null },
+  replyToCommentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Comment', default: null },
   content: { type: String, required: true, trim: true, minlength: 1, maxlength: 500 },
   deletedAt: { type: Date, default: null },
 }, { timestamps: true });

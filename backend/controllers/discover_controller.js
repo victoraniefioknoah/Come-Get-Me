@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const Profile = require('../models/profile');
 const User = require('../models/user');
 const Like = require('../models/like');
+const Match = require('../models/match');
+const Message = require('../models/message');
 const {
   createMatchIfMutual,
   genderCategoryExpression,
@@ -11,9 +13,12 @@ const {
   normalizeGenderPreference,
 } = require('../services/matching_service');
 const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers');
-const { publicProfilePhotoUrls } = require('../utils/profile_photo_urls');
+const { profilePhotoFields } = require('../utils/profile_photo_urls');
 const { getPremiumProfileFields } = require('../utils/premium_profile_fields');
+const { buildFirstContactAllowance } = require('../utils/first_contact_allowance');
 const { emitToUser } = require('../services/realtime_service');
+const { emitBadgeCounts } = require('../services/badge_counts_service');
+const { notifyMatchCreated } = require('../services/activity_notification_service');
 const {
   LocationLookupError,
   distanceBetweenCoordinatesKm,
@@ -389,9 +394,9 @@ const exploreProfiles = asyncHandler(async (req, res) => {
     bio: profile.bio,
     ...getPremiumProfileFields(req.user, profile),
     interests: profile.interests || [],
-    photoUrl: profile.photoUrl || '',
-    photoUrls: publicProfilePhotoUrls(profile.id, profile.photoFileNames),
+    ...profilePhotoFields(profile.id, profile),
     identityVerified: isIdentityAndPhotoVerified(profile),
+    selfieVerified: Boolean(profile.faceVerifiedAt),
   }));
 
   function readCoordinates(profile) {
@@ -459,9 +464,9 @@ const discover = asyncHandler(async (req, res) => {
         city: profile.city,
         bio: profile.bio,
         interests: profile.interests,
-        photoUrl: profile.photoUrl,
-        photoUrls: publicProfilePhotoUrls(profile.userId, profile.photoFileNames),
+        ...profilePhotoFields(profile.userId, profile),
         identityVerified: isIdentityAndPhotoVerified(profile),
+        selfieVerified: Boolean(profile.faceVerifiedAt),
       })),
   });
 });
@@ -480,7 +485,8 @@ const getDiscoverProfile = asyncHandler(async (req, res) => {
 
   const adultCutoff = new Date();
   adultCutoff.setUTCFullYear(adultCutoff.getUTCFullYear() - 18);
-  const [profile, user, blockedByTarget] = await Promise.all([
+  const [userA, userB] = [String(req.user.id), String(targetId)].sort();
+  const [profile, user, blockedByTarget, viewerUser, viewerLike, reciprocalLike, existingMatch] = await Promise.all([
     Profile.findOne({
       userId: targetId,
       discoverable: true,
@@ -493,12 +499,30 @@ const getDiscoverProfile = asyncHandler(async (req, res) => {
       blockedUserIds: { $ne: req.user._id },
     }).select('name').lean(),
     User.exists({ _id: targetId, blockedUserIds: req.user._id }),
+    User.findById(req.user._id)
+      .select('role membershipPlan lastFreeFirstContactAt lastFreeFirstContactTargetUserId')
+      .lean(),
+    Like.findOne({ userId: req.user._id, targetUserId: targetId }).select('action').lean(),
+    Like.exists({ userId: targetId, targetUserId: req.user._id, action: { $in: ['like', 'super_like'] } }),
+    Match.findOne({ userA, userB }).select('_id').lean(),
   ]);
   if (!profile || !user || blockedByTarget) {
     return res.status(404).json({ error: 'That profile is no longer available.' });
   }
 
-  const profilePhotoUrls = publicProfilePhotoUrls(targetId, profile.photoFileNames);
+  const hasLiked = Boolean(viewerLike && ['like', 'super_like'].includes(viewerLike.action));
+  const isMatched = Boolean(hasLiked && reciprocalLike);
+  const hasIncomingMessage = existingMatch
+    ? Boolean(await Message.exists({
+      matchId: existingMatch._id,
+      senderId: targetId,
+      hiddenForUserIds: { $ne: req.user._id },
+      deletedAt: null,
+    }))
+    : false;
+  const firstContactAllowance = buildFirstContactAllowance(viewerUser || req.user);
+  const canOpenOngoingConversation = Boolean(existingMatch && (isMatched || hasIncomingMessage));
+
   const premiumFields = getPremiumProfileFields(req.user, profile);
   const publicProfile = Object.fromEntries(
     publicProfileFields
@@ -507,14 +531,29 @@ const getDiscoverProfile = asyncHandler(async (req, res) => {
       .map((field) => [field, profile[field]]),
   );
   Object.assign(publicProfile, premiumFields, {
-    photoUrls: profilePhotoUrls,
+    ...profilePhotoFields(targetId, profile),
     identityVerified: isIdentityAndPhotoVerified(profile),
+    selfieVerified: Boolean(profile.faceVerifiedAt),
   });
 
   res.set('Cache-Control', 'no-store, private');
   res.json({
     profile: publicProfile,
     user: { name: user.name },
+    viewerState: {
+      hasLiked,
+      likeAction: viewerLike ? viewerLike.action : null,
+      isMatched,
+      hasIncomingMessage,
+      canOpenOngoingConversation,
+      matchId: existingMatch ? String(existingMatch._id) : null,
+      canMessageDirectly: Boolean(
+        canOpenOngoingConversation
+        || firstContactAllowance.isPremium
+        || firstContactAllowance.eligible,
+      ),
+      firstContactAllowance,
+    },
   });
 });
 
@@ -534,7 +573,7 @@ const respondToProfile = asyncHandler(async (req, res) => {
 
   const [targetProfile, targetUser, existingInteraction, blockedByTarget] = await Promise.all([
     Profile.exists({ userId: targetId, discoverable: true, faceVerifiedAt: { $ne: null } }),
-    User.exists({ _id: targetId, isActive: true }),
+    User.findOne({ _id: targetId, isActive: true }).select('name').lean(),
     Like.exists({ userId: req.user.id, targetUserId: targetId }),
     User.exists({ _id: targetId, blockedUserIds: req.user._id }),
   ]);
@@ -564,9 +603,26 @@ const respondToProfile = asyncHandler(async (req, res) => {
       type: 'like',
       fromUserId: String(req.user.id),
     });
+    emitBadgeCounts(req, targetId);
   }
   if (match) {
     const matchPayload = { matchId: String(match.id) };
+    await Promise.all([
+      notifyMatchCreated({
+        req,
+        matchId: match.id,
+        recipientId: req.user.id,
+        actorId: targetId,
+        actorName: targetUser.name,
+      }),
+      notifyMatchCreated({
+        req,
+        matchId: match.id,
+        recipientId: targetId,
+        actorId: req.user.id,
+        actorName: req.user.name,
+      }),
+    ]);
     emitToUser(req, req.user.id, 'match:created', matchPayload);
     emitToUser(req, targetId, 'match:created', matchPayload);
   }
@@ -616,9 +672,9 @@ const undoLastResponse = asyncHandler(async (req, res) => {
       bio: profile.bio,
       ...getPremiumProfileFields(req.user, profile),
       interests: profile.interests || [],
-      photoUrl: profile.photoUrl || '',
-      photoUrls: publicProfilePhotoUrls(targetId, profile.photoFileNames),
+      ...profilePhotoFields(targetId, profile),
       identityVerified: isIdentityAndPhotoVerified(profile),
+      selfieVerified: Boolean(profile.faceVerifiedAt),
     },
   });
 });

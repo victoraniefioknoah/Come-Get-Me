@@ -60,8 +60,8 @@ function showCurrentPerson() {
   personCard.dataset.personId = person.id;
   const personNameEl = document.querySelector('[data-person-name]');
   personNameEl.textContent = person.name;
-  window.CGMVerifiedBadge?.appendBadge(personNameEl, person.identityVerified);
-  document.querySelector('[data-person-age]').textContent = ` · ${person.age}`;
+  window.CGMVerifiedBadge?.appendMemberBadge(personNameEl, person);
+  document.querySelector('[data-person-age]').textContent = `· ${person.age}`;
   document.querySelector('[data-person-city]').textContent = person.city
     ? `Near ${person.city}`
     : 'Location not shared';
@@ -69,13 +69,11 @@ function showCurrentPerson() {
 
   const photo = document.querySelector('[data-person-photo]');
   const placeholderPhoto = '/assets/images/profile_placeholder.svg';
-  photo.onerror = () => {
-    photo.onerror = null;
-    photo.src = placeholderPhoto;
-    photo.alt = 'Profile photo unavailable';
-  };
-  photo.src = person.photoUrl || placeholderPhoto;
-  photo.alt = person.photoUrl ? `Profile photo of ${person.name}` : 'A warm profile illustration';
+  const hasPhoto = window.CGMImages.setProfileImage(photo, person, {
+    fallback: placeholderPhoto,
+    onError: () => { photo.alt = 'Profile photo unavailable'; },
+  });
+  photo.alt = hasPhoto ? `Profile photo of ${person.name}` : 'A warm profile illustration';
 
   const interests = document.querySelector('[data-person-interests]');
   const tags = Array.isArray(person.interests) ? person.interests : [];
@@ -97,6 +95,11 @@ function showCurrentPerson() {
 function openCurrentProfile() {
   const person = people[0];
   if (!person || !person.id) return;
+
+  if (typeof window.openPublicProfile === 'function') {
+    window.openPublicProfile(person.id);
+    return;
+  }
 
   const url = new URL(window.location.href);
   url.searchParams.set('section', 'meet_me');
@@ -236,4 +239,67 @@ if (!inAppShell) {
     window.CGMPageState?.clearTransientState();
     window.location.assign('/');
   });
+}
+
+async function syncDiscoverInPlace() {
+  if (loadingPeople) return;
+  try {
+    const response = await fetch('/api/discover/explore?mode=recommended&limit=24', {
+      credentials: 'same-origin',
+    });
+    if (!response.ok) return;
+    const result = await response.json();
+    if (!Array.isArray(result.profiles)) return;
+    const byId = new Map(result.profiles.map((entry) => [String(entry.id), entry]));
+    if (!people.length) {
+      people = result.profiles;
+      hasLoadedPeople = true;
+      showCurrentPerson();
+      return;
+    }
+    const currentId = String(people[0].id);
+    const updatedPeople = people
+      .map((entry) => byId.get(String(entry.id)))
+      .filter(Boolean);
+    const existingIds = new Set(updatedPeople.map((entry) => String(entry.id)));
+    result.profiles.forEach((entry) => {
+      if (!existingIds.has(String(entry.id))) updatedPeople.push(entry);
+    });
+    people = updatedPeople;
+    if (people.length && String(people[0].id) !== currentId && byId.has(currentId)) {
+      const idx = people.findIndex((entry) => String(entry.id) === currentId);
+      if (idx > 0) {
+        const [current] = people.splice(idx, 1);
+        people.unshift(current);
+      }
+    }
+    showCurrentPerson();
+  } catch {
+    // Keep current deck if background sync fails.
+  }
+}
+
+document.addEventListener('app:preferences-saved', () => {
+  if (hasLoadedPeople) loadPeople().catch(() => {});
+});
+
+if (window.AppRealtime && typeof window.AppRealtime.on === 'function') {
+  let discoverRefreshTimer = null;
+  const refreshDiscoverLive = (payload) => {
+    if (!hasLoadedPeople) return;
+    clearTimeout(discoverRefreshTimer);
+    discoverRefreshTimer = setTimeout(() => {
+      if (!people.length) {
+        loadPeople().catch(() => {});
+        return;
+      }
+      const updatedId = payload && payload.userId ? String(payload.userId) : '';
+      if (!updatedId || people.some((entry) => String(entry.id) === updatedId)) {
+        syncDiscoverInPlace();
+      }
+    }, 300);
+  };
+  window.AppRealtime.on('profile:updated', refreshDiscoverLive);
+  window.AppRealtime.on('interest:updated', refreshDiscoverLive);
+  window.AppRealtime.on('match:created', refreshDiscoverLive);
 }

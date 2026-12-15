@@ -106,6 +106,22 @@ const profileSchema = new mongoose.Schema({
   emailActivityUpdates: { type: Boolean, default: undefined },
   emailMarketing: { type: Boolean, default: undefined },
   inAppNotifications: { type: Boolean, default: true },
+  notificationPreferences: {
+    push: {
+      postReactions: { type: Boolean, default: true },
+      comments: { type: Boolean, default: true },
+      commentLikes: { type: Boolean, default: true },
+      replies: { type: Boolean, default: true },
+      mentions: { type: Boolean, default: true },
+    },
+    email: {
+      postReactionsDigest: { type: Boolean, default: false },
+      comments: { type: Boolean, default: false },
+      commentLikesDigest: { type: Boolean, default: false },
+      replies: { type: Boolean, default: false },
+      mentions: { type: Boolean, default: false },
+    },
+  },
   onboardingStep: { type: Number, min: 2, max: 18 },
   onboardingComplete: { type: Boolean },
   faceVerifiedAt: { type: Date, default: null },

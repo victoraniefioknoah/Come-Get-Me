@@ -1,26 +1,47 @@
-// Implements paginated feed access and post, comment, image, and report actions.
+// Implements paginated feed access and post, reaction, comment, image, and report actions.
+const { createHash } = require('node:crypto');
+const { readFile } = require('node:fs/promises');
 const mongoose = require('mongoose');
 const Comment = require('../models/comment');
+const CommentLike = require('../models/comment_like');
 const Match = require('../models/match');
 const Post = require('../models/post');
 const PostLike = require('../models/post_like');
+const Notification = require('../models/notification');
 const Profile = require('../models/profile');
 const Report = require('../models/report');
 const User = require('../models/user');
 const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers');
+const { primaryProfilePhotoUrl } = require('../utils/profile_photo_urls');
 const { isReportReason } = require('../utils/report_reasons');
 const {
   getPostImageFileName,
   getPostImageFileNames,
   getUploadedPostImages,
   MAX_POST_IMAGES,
+  parseKeptPostImageIndexes,
 } = require('../utils/post_images');
-const { emitToAdmin, emitToMembers } = require('../services/realtime_service');
+const { emitToAdmin, emitToMembers, emitToUser } = require('../services/realtime_service');
+const {
+  notifyCommentLike,
+  notifyPostComment,
+  notifyPostReaction,
+} = require('../services/activity_notification_service');
 const {
   removePostImage,
   resolvePostImagePath,
   storePostImage,
 } = require('../services/local_image_storage');
+
+const POST_REACTIONS = ['love', 'like', 'haha', 'wow', 'sad', 'angry'];
+const POST_REACTION_LABELS = {
+  love: '❤️ Love',
+  like: '👍 Like',
+  haha: '😂 Haha',
+  wow: '😮 Wow',
+  sad: '😢 Sad',
+  angry: '😡 Angry',
+};
 
 const listFeed = asyncHandler(async (req, res) => {
   const mode = req.query.mode === undefined ? 'recent' : req.query.mode;
@@ -176,6 +197,7 @@ const listFeed = asyncHandler(async (req, res) => {
         authorId: '$author._id',
         authorName: '$author.name',
         authorPhotoUrl: { $ifNull: ['$authorProfile.photoUrl', ''] },
+        authorPhotoFileNames: { $ifNull: ['$authorProfile.photoFileNames', []] },
         authorCity: { $ifNull: ['$authorProfile.city', ''] },
         authorIdentityVerificationStatus: '$authorProfile.identityVerificationStatus',
         authorFaceVerifiedAt: '$authorProfile.faceVerifiedAt',
@@ -188,15 +210,18 @@ const listFeed = asyncHandler(async (req, res) => {
   const hasMore = posts.length > query.limit;
   const visiblePosts = posts.slice(0, query.limit);
   const postIds = visiblePosts.map((post) => post._id);
-  const [likes, commentCounts] = postIds.length
+  const [reactionRows, commentCounts] = postIds.length
     ? await Promise.all([
       PostLike.aggregate([
         { $match: { postId: { $in: postIds } } },
         {
           $group: {
-            _id: '$postId',
+            _id: {
+              postId: '$postId',
+              reaction: { $ifNull: ['$reaction', 'like'] },
+            },
             count: { $sum: 1 },
-            likedByMe: {
+            reactedByMe: {
               $max: { $cond: [{ $eq: ['$userId', req.user._id] }, 1, 0] },
             },
           },
@@ -205,17 +230,22 @@ const listFeed = asyncHandler(async (req, res) => {
       countVisibleComments(postIds, blockedUserIds),
     ])
     : [[], []];
-  const likesByPostId = new Map(likes.map((like) => [String(like._id), like]));
+  const reactionsByPostId = groupReactionStats(reactionRows, postIds);
   const commentsByPostId = new Map(commentCounts.map((stats) => [String(stats._id), stats]));
 
   res.json({
     posts: visiblePosts.map((post) => {
-      const likeStats = likesByPostId.get(String(post._id));
+      const reactionStats = reactionsByPostId.get(String(post._id));
       return serializePost(post, {
-        likeCount: likeStats ? likeStats.count : 0,
-        likedByMe: Boolean(likeStats && likeStats.likedByMe),
+        likeCount: reactionStats ? reactionStats.reactionCounts.like : 0,
+        likedByMe: Boolean(reactionStats && reactionStats.myReaction === 'like'),
+        reactionCount: reactionStats ? reactionStats.reactionCount : 0,
+        reactionCounts: reactionStats ? reactionStats.reactionCounts : emptyReactionCounts(),
+        myReaction: reactionStats ? reactionStats.myReaction : null,
         commentCount: commentsByPostId.get(String(post._id))?.count || 0,
-        latestComment: commentsByPostId.get(String(post._id))?.latestComment || null,
+        latestComment: serializeLatestComment(
+          commentsByPostId.get(String(post._id))?.latestComment || null,
+        ),
         viewerId: req.user._id,
       });
     }),
@@ -223,6 +253,60 @@ const listFeed = asyncHandler(async (req, res) => {
     nextCursor: hasMore
       ? encodeFeedCursor(visiblePosts[visiblePosts.length - 1], mode)
       : null,
+  });
+});
+
+const getPost = asyncHandler(async (req, res) => {
+  const visible = await findVisiblePost(req, req.params.postId);
+  if (visible.error) return res.status(visible.status).json({ error: visible.error });
+
+  const [author, authorProfile, reactionRows, commentCounts] = await Promise.all([
+    User.findOne({ _id: visible.post.authorUserId, isActive: true }).select('name').lean(),
+    Profile.findOne({ userId: visible.post.authorUserId })
+      .select('photoUrl photoFileNames city identityVerificationStatus faceVerifiedAt')
+      .lean(),
+    PostLike.aggregate([
+      { $match: { postId: visible.post._id } },
+      {
+        $group: {
+          _id: {
+            postId: '$postId',
+            reaction: { $ifNull: ['$reaction', 'like'] },
+          },
+          count: { $sum: 1 },
+          reactedByMe: { $max: { $cond: [{ $eq: ['$userId', req.user._id] }, 1, 0] } },
+        },
+      },
+    ]),
+    countVisibleComments([visible.post._id], visible.blockedUserIds),
+  ]);
+  if (!author) return res.status(404).json({ error: 'That post is no longer available.' });
+
+  const reactionStats = groupReactionStats(reactionRows, [visible.post._id])
+    .get(String(visible.post._id));
+  const commentStats = commentCounts[0];
+  const post = {
+    ...visible.post,
+    authorId: author._id,
+    authorName: author.name,
+    authorPhotoUrl: authorProfile && authorProfile.photoUrl,
+    authorPhotoFileNames: authorProfile && authorProfile.photoFileNames,
+    authorCity: authorProfile && authorProfile.city,
+    authorIdentityVerificationStatus: authorProfile && authorProfile.identityVerificationStatus,
+    authorFaceVerifiedAt: authorProfile && authorProfile.faceVerifiedAt,
+  };
+  res.set('Cache-Control', 'private, no-store');
+  res.json({
+    post: serializePost(post, {
+      likeCount: reactionStats ? reactionStats.reactionCounts.like : 0,
+      likedByMe: Boolean(reactionStats && reactionStats.myReaction === 'like'),
+      reactionCount: reactionStats ? reactionStats.reactionCount : 0,
+      reactionCounts: reactionStats ? reactionStats.reactionCounts : emptyReactionCounts(),
+      myReaction: reactionStats ? reactionStats.myReaction : null,
+      commentCount: commentStats ? commentStats.count : 0,
+      latestComment: serializeLatestComment(commentStats && commentStats.latestComment),
+      viewerId: req.user._id,
+    }),
   });
 });
 
@@ -273,6 +357,7 @@ const createPost = asyncHandler(async (req, res) => {
       authorPhotoUrl: author.photoUrl,
       authorCity: author.city,
       authorIdentityVerified: author.identityVerified,
+      authorFaceVerifiedAt: author.selfieVerified,
       content: post.content,
       audience: post.audience,
       imageFileName: post.imageFileName,
@@ -303,25 +388,51 @@ const updatePost = asyncHandler(async (req, res) => {
   const removeImage = parseRemoveImageFlag(req.body && req.body.removeImage);
   if (removeImage.error) return res.status(400).json({ error: removeImage.error });
   const uploadedImages = getUploadedPostImages(req);
+  const previousImageFileNames = getPostImageFileNames(post);
+  const keptIndexes = parseKeptPostImageIndexes(
+    req.body && req.body.keepImageIndexes,
+    previousImageFileNames.length,
+  );
+  if (keptIndexes.error) return res.status(400).json({ error: keptIndexes.error });
   if (uploadedImages.length > MAX_POST_IMAGES) {
     return res.status(400).json({ error: 'Choose up to five photos per post.' });
   }
-  if (uploadedImages.length && removeImage.value) {
-    return res.status(400).json({ error: 'Choose new photos or remove the current photos, not both.' });
+  if (removeImage.value && (uploadedImages.length || keptIndexes.value !== null)) {
+    return res.status(400).json({ error: 'Choose which photos to keep or remove, not both.' });
   }
-  if (!hasContent && !hasAudience && !uploadedImages.length && !removeImage.value) {
+  if (
+    !hasContent
+    && !hasAudience
+    && !uploadedImages.length
+    && !removeImage.value
+    && keptIndexes.value === null
+  ) {
     return res.status(400).json({ error: 'Make a change before saving your post.' });
   }
 
   const newImageFileNames = [];
-  const previousImageFileNames = getPostImageFileNames(post);
   try {
+    let retainedImageFileNames = previousImageFileNames;
+    if (keptIndexes.value !== null) {
+      retainedImageFileNames = previousImageFileNames
+        .filter((_, index) => keptIndexes.value.includes(index));
+    } else if (uploadedImages.length || removeImage.value) {
+      retainedImageFileNames = [];
+    }
+    if (retainedImageFileNames.length + uploadedImages.length > MAX_POST_IMAGES) {
+      return res.status(400).json({ error: 'Choose up to five photos per post.' });
+    }
+    if (
+      keptIndexes.value !== null
+      && uploadedImages.length
+      && await hasDuplicatePostImageContent(uploadedImages, retainedImageFileNames)
+    ) {
+      return res.status(400).json({ error: 'A selected photo is already included in this post.' });
+    }
     for (const image of uploadedImages) {
       newImageFileNames.push(await storePostImage(image));
     }
-    const imageFileNames = uploadedImages.length
-      ? newImageFileNames
-      : removeImage.value ? [] : previousImageFileNames;
+    const imageFileNames = [...retainedImageFileNames, ...newImageFileNames];
     if (!content.value && !imageFileNames.length) {
       await removePostImages(newImageFileNames);
       return res.status(400).json({ error: 'A post needs a note or a photo.' });
@@ -350,6 +461,8 @@ const updatePost = asyncHandler(async (req, res) => {
         console.error('Unable to remove the previous post image:', cleanupError.message);
       }
     }
+    emitToMembers(req, 'feed:updated', { type: 'post-updated', postId: String(updated._id) });
+    emitToAdmin(req, 'feed:updated', { type: 'post-updated', postId: String(updated._id) });
     return res.json({
       post: {
         id: String(updated._id),
@@ -399,31 +512,198 @@ const deletePost = asyncHandler(async (req, res) => {
   res.json({ deleted: true });
 });
 
-const likePost = asyncHandler(async (req, res) => {
+const setPostReaction = asyncHandler(async (req, res) => {
+  const parsed = parsePostReaction(req.body && req.body.reaction);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  return savePostReaction(req, res, parsed.value);
+});
+
+const removePostReaction = asyncHandler(async (req, res) => (
+  removeReaction(req, res)
+));
+
+const likePost = asyncHandler(async (req, res) => savePostReaction(req, res, 'like'));
+
+const unlikePost = asyncHandler(async (req, res) => removeReaction(req, res, true));
+
+const listPostReactions = asyncHandler(async (req, res) => {
+  const query = parsePageQuery(req.query, 30, 50);
+  if (query.error) return res.status(400).json({ error: query.error });
   const visible = await findVisiblePost(req, req.params.postId);
   if (visible.error) return res.status(visible.status).json({ error: visible.error });
+  const filter = {
+    postId: visible.post._id,
+    userId: { $nin: visible.blockedUserIds },
+  };
+  if (query.cursor) filter.$or = cursorMatch(query.cursor);
+  const records = await PostLike.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(query.limit + 1)
+    .lean();
+  const hasMore = records.length > query.limit;
+  const visibleRecords = records.slice(0, query.limit);
+  const userIds = [...new Set(visibleRecords.map((record) => String(record.userId)))];
+  const [users, profiles] = userIds.length
+    ? await Promise.all([
+      User.find({ _id: { $in: userIds }, isActive: true }).select('name').lean(),
+      Profile.find({ userId: { $in: userIds } }).select('userId photoUrl photoFileNames').lean(),
+    ])
+    : [[], []];
+  const usersById = new Map(users.map((user) => [String(user._id), user]));
+  const profilesByUserId = new Map(profiles.map((profile) => [String(profile.userId), profile]));
+  const reactions = visibleRecords.flatMap((record) => {
+    const user = usersById.get(String(record.userId));
+    if (!user) return [];
+    const profile = profilesByUserId.get(String(record.userId));
+    const reaction = POST_REACTIONS.includes(record.reaction) ? record.reaction : 'like';
+    return [{
+      id: String(record._id),
+      name: user.name,
+      photoUrl: profile
+        ? primaryProfilePhotoUrl(record.userId, profile.photoFileNames, profile.photoUrl)
+        : '',
+      reaction,
+      createdAt: record.createdAt,
+    }];
+  });
+  res.set('Cache-Control', 'private, no-store');
+  res.json({
+    reactions,
+    hasMore,
+    nextCursor: hasMore ? encodeCursor(visibleRecords[visibleRecords.length - 1]) : null,
+  });
+});
+
+async function savePostReaction(req, res, reaction) {
+  const visible = await findVisiblePost(req, req.params.postId);
+  if (visible.error) return res.status(visible.status).json({ error: visible.error });
+  const filter = { postId: visible.post._id, userId: req.user._id };
+  let result;
   try {
-    await PostLike.updateOne(
-      { postId: visible.post._id, userId: req.user._id },
-      { $setOnInsert: { postId: visible.post._id, userId: req.user._id } },
-      { upsert: true, setDefaultsOnInsert: true },
+    result = await PostLike.updateOne(
+      filter,
+      {
+        $set: { reaction },
+        $setOnInsert: { postId: visible.post._id, userId: req.user._id },
+      },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;
+    await PostLike.updateOne(filter, { $set: { reaction } }, { runValidators: true });
+    result = { upsertedCount: 0 };
   }
-  const likeCount = await PostLike.countDocuments({ postId: visible.post._id });
-  emitToMembers(req, 'feed:updated', { type: 'post-like', postId: String(visible.post._id) });
-  res.json({ liked: true, likeCount });
-});
 
-const unlikePost = asyncHandler(async (req, res) => {
+  const stats = await readPostReactionStats(visible.post._id, req.user._id);
+  if (result.upsertedCount || mongoose.connection.readyState === 1) {
+    const actor = await getAuthorSummary(req.user);
+    await notifyPostReaction({
+      req,
+      post: visible.post,
+      actor: { _id: req.user._id, name: actor.name, photoUrl: actor.photoUrl },
+      reaction,
+    });
+  }
+  emitToMembers(req, 'feed:updated', {
+    type: 'post-reaction',
+    postId: String(visible.post._id),
+  });
+  res.json({
+    ...stats,
+    liked: stats.myReaction === 'like',
+    likeCount: stats.reactionCounts.like,
+  });
+}
+
+async function removeReaction(req, res, onlyLike = false) {
   const visible = await findVisiblePost(req, req.params.postId);
   if (visible.error) return res.status(visible.status).json({ error: visible.error });
-  await PostLike.deleteOne({ postId: visible.post._id, userId: req.user._id });
-  const likeCount = await PostLike.countDocuments({ postId: visible.post._id });
-  emitToMembers(req, 'feed:updated', { type: 'post-like', postId: String(visible.post._id) });
-  res.json({ liked: false, likeCount });
-});
+  const filter = { postId: visible.post._id, userId: req.user._id };
+  if (onlyLike) {
+    filter.$or = [{ reaction: 'like' }, { reaction: { $exists: false } }];
+  }
+  await PostLike.deleteOne(filter);
+  const stats = await readPostReactionStats(visible.post._id, req.user._id);
+  emitToMembers(req, 'feed:updated', {
+    type: 'post-reaction',
+    postId: String(visible.post._id),
+  });
+  res.json({
+    ...stats,
+    liked: false,
+    likeCount: stats.reactionCounts.like,
+  });
+}
+
+async function notifyPostOwnerOfReaction(req, post, reaction) {
+  const ownerId = post.authorUserId;
+  const ownerProfile = await Profile.findOne({ userId: ownerId })
+    .select('inAppNotifications')
+    .lean();
+  if (ownerProfile && ownerProfile.inAppNotifications === false) return;
+  await Notification.create({
+    audience: 'selected',
+    recipientUserId: ownerId,
+    title: 'Someone reacted to your post',
+    body: `Someone reacted ${POST_REACTION_LABELS[reaction]} to your post.`,
+    type: 'system',
+    createdBy: req.user._id,
+  });
+  emitToUser(req, ownerId, 'notification:created', { type: 'system' });
+}
+
+async function readPostReactionStats(postId, userId) {
+  const rows = await PostLike.aggregate([
+    { $match: { postId } },
+    {
+      $group: {
+        _id: { postId: '$postId', reaction: { $ifNull: ['$reaction', 'like'] } },
+        count: { $sum: 1 },
+        reactedByMe: {
+          $max: { $cond: [{ $eq: ['$userId', userId] }, 1, 0] },
+        },
+      },
+    },
+  ]);
+  return groupReactionStats(rows, [postId]).get(String(postId));
+}
+
+function groupReactionStats(rows, postIds) {
+  const statsByPostId = new Map(
+    postIds.map((postId) => [String(postId), {
+      reactionCount: 0,
+      reactionCounts: emptyReactionCounts(),
+      myReaction: null,
+    }]),
+  );
+  rows.forEach((row) => {
+    const postId = String(row._id.postId);
+    if (!statsByPostId.has(postId)) {
+      statsByPostId.set(postId, {
+        reactionCount: 0,
+        reactionCounts: emptyReactionCounts(),
+        myReaction: null,
+      });
+    }
+    const stats = statsByPostId.get(postId);
+    const reaction = POST_REACTIONS.includes(row._id.reaction) ? row._id.reaction : 'like';
+    stats.reactionCount += row.count;
+    stats.reactionCounts[reaction] += row.count;
+    if (row.reactedByMe) stats.myReaction = reaction;
+  });
+  return statsByPostId;
+}
+
+function emptyReactionCounts() {
+  return Object.fromEntries(POST_REACTIONS.map((reaction) => [reaction, 0]));
+}
+
+function parsePostReaction(value) {
+  if (!POST_REACTIONS.includes(value)) {
+    return { error: 'Choose one of the available reactions.' };
+  }
+  return { value };
+}
 
 const listComments = asyncHandler(async (req, res) => {
   const query = parsePageQuery(req.query, 20, 50);
@@ -441,18 +721,47 @@ const listComments = asyncHandler(async (req, res) => {
   const comments = await aggregateCommentPage(match, query.limit);
   const hasMore = comments.length > query.limit;
   const visibleComments = comments.slice(0, query.limit);
+  const nextCursor = hasMore ? encodeCursor(visibleComments[visibleComments.length - 1]) : null;
+  const targetCommentId = req.query.targetCommentId ? toObjectId(req.query.targetCommentId) : null;
+  if (req.query.targetCommentId && !targetCommentId) {
+    return res.status(400).json({ error: 'That comment is not available.' });
+  }
+  if (targetCommentId && !visibleComments.some((comment) => comment._id.equals(targetCommentId))) {
+    const [targetComment] = await aggregateCommentPage({
+      _id: targetCommentId,
+      postId: visible.post._id,
+      parentCommentId: null,
+      deletedAt: null,
+      authorUserId: { $nin: visible.blockedUserIds },
+    }, 1);
+    if (targetComment) visibleComments.push(targetComment);
+  }
   const replyCounts = await countVisibleReplies(
     visibleComments.map((comment) => comment._id),
     visible.blockedUserIds,
   );
   const replyCountsById = new Map(replyCounts.map((item) => [String(item._id), item.count]));
+  const commentIds = visibleComments.map((c) => c._id);
+  const [commentLikeCounts, viewerCommentLikes] = commentIds.length
+    ? await Promise.all([
+      CommentLike.aggregate([
+        { $match: { commentId: { $in: commentIds } } },
+        { $group: { _id: '$commentId', count: { $sum: 1 } } },
+      ]),
+      CommentLike.find({ commentId: { $in: commentIds }, userId: req.user._id }).select('commentId').lean(),
+    ])
+    : [[], []];
+  const likeCountById = new Map(commentLikeCounts.map((item) => [String(item._id), item.count]));
+  const likedCommentIds = new Set(viewerCommentLikes.map((item) => String(item.commentId)));
   res.json({
     comments: visibleComments.map((comment) => ({
-      ...serializeComment(comment),
+      ...serializeComment(comment, req.user._id),
       replyCount: replyCountsById.get(String(comment._id)) || 0,
+      likeCount: likeCountById.get(String(comment._id)) || 0,
+      likedByMe: likedCommentIds.has(String(comment._id)),
     })),
     hasMore,
-    nextCursor: hasMore ? encodeCursor(visibleComments[visibleComments.length - 1]) : null,
+    nextCursor,
   });
 });
 
@@ -463,10 +772,12 @@ const listReplies = asyncHandler(async (req, res) => {
   if (!parentId) return res.status(400).json({ error: 'That comment is not available.' });
   const parent = await Comment.findOne({
     _id: parentId,
-    parentCommentId: null,
     deletedAt: null,
   }).lean();
   if (!parent) return res.status(404).json({ error: 'That comment is no longer available.' });
+  if (parent.parentCommentId) {
+    return res.status(400).json({ error: 'Replies must stay in the original comment thread.' });
+  }
 
   const visible = await findVisiblePost(req, parent.postId);
   if (visible.error) return res.status(visible.status).json({ error: visible.error });
@@ -484,10 +795,41 @@ const listReplies = asyncHandler(async (req, res) => {
   const replies = await aggregateCommentPage(match, query.limit);
   const hasMore = replies.length > query.limit;
   const visibleReplies = replies.slice(0, query.limit);
+  const nextCursor = hasMore ? encodeCursor(visibleReplies[visibleReplies.length - 1]) : null;
+  const targetReplyId = req.query.targetReplyId ? toObjectId(req.query.targetReplyId) : null;
+  if (req.query.targetReplyId && !targetReplyId) {
+    return res.status(400).json({ error: 'That reply is not available.' });
+  }
+  if (targetReplyId && !visibleReplies.some((reply) => reply._id.equals(targetReplyId))) {
+    const [targetReply] = await aggregateCommentPage({
+      _id: targetReplyId,
+      postId: visible.post._id,
+      parentCommentId: parent._id,
+      deletedAt: null,
+      authorUserId: { $nin: visible.blockedUserIds },
+    }, 1);
+    if (targetReply) visibleReplies.push(targetReply);
+  }
+  const replyIds = visibleReplies.map((reply) => reply._id);
+  const [likeCounts, viewerLikes] = replyIds.length
+    ? await Promise.all([
+      CommentLike.aggregate([
+        { $match: { commentId: { $in: replyIds } } },
+        { $group: { _id: '$commentId', count: { $sum: 1 } } },
+      ]),
+      CommentLike.find({ commentId: { $in: replyIds }, userId: req.user._id }).select('commentId').lean(),
+    ])
+    : [[], []];
+  const likeCountById = new Map(likeCounts.map((item) => [String(item._id), item.count]));
+  const likedReplyIds = new Set(viewerLikes.map((item) => String(item.commentId)));
   res.json({
-    replies: visibleReplies.map(serializeComment),
+    replies: visibleReplies.map((reply) => ({
+      ...serializeComment(reply, req.user._id),
+      likeCount: likeCountById.get(String(reply._id)) || 0,
+      likedByMe: likedReplyIds.has(String(reply._id)),
+    })),
     hasMore,
-    nextCursor: hasMore ? encodeCursor(visibleReplies[visibleReplies.length - 1]) : null,
+    nextCursor,
   });
 });
 
@@ -498,41 +840,168 @@ const createComment = asyncHandler(async (req, res) => {
   if (content.error) return res.status(400).json({ error: content.error });
 
   let parent = null;
+  let replyToComment = null;
+  if ((!req.body.parentCommentId || req.body.parentCommentId === '')
+    && req.body.replyToCommentId) {
+    return res.status(400).json({ error: 'Choose the original comment thread before replying.' });
+  }
   if (req.body.parentCommentId !== undefined && req.body.parentCommentId !== '') {
     const parentId = toObjectId(req.body.parentCommentId);
     if (!parentId) return res.status(400).json({ error: 'Choose a valid comment to reply to.' });
     parent = await Comment.findOne({
       _id: parentId,
       postId: visible.post._id,
-      parentCommentId: null,
       deletedAt: null,
     }).lean();
     if (!parent || isBlocked(visible.blockedUserIds, parent.authorUserId)) {
       return res.status(404).json({ error: 'That comment is no longer available.' });
     }
+    if (parent.parentCommentId) {
+      return res.status(400).json({ error: 'Replies must stay in the original comment thread.' });
+    }
     const parentAuthorIsActive = await User.exists({ _id: parent.authorUserId, isActive: true });
     if (!parentAuthorIsActive) return res.status(404).json({ error: 'That comment is no longer available.' });
+
+    const replyToCommentId = req.body.replyToCommentId
+      ? toObjectId(req.body.replyToCommentId)
+      : parent._id;
+    if (!replyToCommentId) return res.status(400).json({ error: 'Choose a valid comment to reply to.' });
+    replyToComment = replyToCommentId.equals(parent._id)
+      ? parent
+      : await Comment.findOne({
+        _id: replyToCommentId,
+        postId: visible.post._id,
+        parentCommentId: parent._id,
+        deletedAt: null,
+      }).lean();
+    if (!replyToComment || isBlocked(visible.blockedUserIds, replyToComment.authorUserId)) {
+      return res.status(404).json({ error: 'That reply is no longer available.' });
+    }
+    const replyTargetAuthorIsActive = await User.exists({ _id: replyToComment.authorUserId, isActive: true });
+    if (!replyTargetAuthorIsActive) return res.status(404).json({ error: 'That reply is no longer available.' });
   }
 
   const comment = await Comment.create({
     postId: visible.post._id,
     authorUserId: req.user._id,
     parentCommentId: parent ? parent._id : null,
+    replyToCommentId: replyToComment ? replyToComment._id : null,
     content: content.value,
   });
   const author = await getAuthorSummary(req.user);
+  await notifyPostComment({
+    req,
+    post: visible.post,
+    comment,
+    parentComment: parent,
+    replyToComment,
+    actor: { _id: req.user._id, name: author.name, photoUrl: author.photoUrl },
+  });
   emitToMembers(req, 'feed:updated', { type: 'comment-created', postId: String(comment.postId) });
   res.status(201).json({
     comment: {
       id: String(comment._id),
       postId: String(comment.postId),
       parentCommentId: comment.parentCommentId ? String(comment.parentCommentId) : null,
+      replyToCommentId: comment.replyToCommentId ? String(comment.replyToCommentId) : null,
       author,
       content: comment.content,
       createdAt: comment.createdAt,
       replyCount: 0,
+      likeCount: 0,
+      likedByMe: false,
+      canEdit: true,
     },
   });
+});
+
+const updateComment = asyncHandler(async (req, res) => {
+  const commentId = toObjectId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'That comment is not available.' });
+  const content = parseCommentContent(req.body && req.body.content);
+  if (content.error) return res.status(400).json({ error: content.error });
+  const comment = await Comment.findOne({ _id: commentId, deletedAt: null }).lean();
+  if (!comment || String(comment.authorUserId) !== String(req.user._id)) {
+    return res.status(404).json({ error: 'That comment is no longer available.' });
+  }
+  const visible = await findVisiblePost(req, comment.postId);
+  if (visible.error || isBlocked(visible.blockedUserIds, comment.authorUserId)) {
+    return res.status(404).json({ error: 'That comment is no longer available.' });
+  }
+  if (comment.parentCommentId) {
+    const parent = await Comment.findOne({
+      _id: comment.parentCommentId,
+      postId: comment.postId,
+      deletedAt: null,
+    }).lean();
+    if (!parent || parent.parentCommentId) {
+      return res.status(404).json({ error: 'That comment is no longer available.' });
+    }
+  }
+
+  const updated = await Comment.findOneAndUpdate(
+    { _id: commentId, authorUserId: req.user._id, deletedAt: null },
+    { $set: { content: content.value } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!updated) return res.status(404).json({ error: 'That comment is no longer available.' });
+  emitToMembers(req, 'feed:updated', {
+    type: 'comment-updated',
+    postId: String(updated.postId),
+    commentId: String(updated._id),
+  });
+  res.json({
+    comment: {
+      id: String(updated._id),
+      content: updated.content,
+      updatedAt: updated.updatedAt,
+    },
+  });
+});
+
+const deleteComment = asyncHandler(async (req, res) => {
+  const commentId = toObjectId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'That comment is not available.' });
+  const comment = await Comment.findOne({ _id: commentId, deletedAt: null }).lean();
+  if (!comment || String(comment.authorUserId) !== String(req.user._id)) {
+    return res.status(404).json({ error: 'That comment is no longer available.' });
+  }
+  const visible = await findVisiblePost(req, comment.postId);
+  if (visible.error || isBlocked(visible.blockedUserIds, comment.authorUserId)) {
+    return res.status(404).json({ error: 'That comment is no longer available.' });
+  }
+  if (comment.parentCommentId) {
+    const parent = await Comment.findOne({
+      _id: comment.parentCommentId,
+      postId: comment.postId,
+      deletedAt: null,
+    }).lean();
+    if (!parent || parent.parentCommentId) {
+      return res.status(404).json({ error: 'That comment is no longer available.' });
+    }
+  }
+
+  const commentIds = [comment._id];
+  if (!comment.parentCommentId) {
+    const replies = await Comment.find({
+      parentCommentId: comment._id,
+      postId: comment.postId,
+      deletedAt: null,
+    }).select('_id').lean();
+    commentIds.push(...replies.map((reply) => reply._id));
+  }
+  const deletedAt = new Date();
+  await Comment.updateMany(
+    { _id: { $in: commentIds }, deletedAt: null },
+    { $set: { deletedAt } },
+  );
+  await CommentLike.deleteMany({ commentId: { $in: commentIds } });
+  emitToMembers(req, 'feed:updated', {
+    type: 'comment-deleted',
+    postId: String(comment.postId),
+    commentId: String(comment._id),
+  });
+  res.json({ deleted: true, deletedIds: commentIds.map(String) });
 });
 
 const reportPost = asyncHandler(async (req, res) => {
@@ -782,10 +1251,13 @@ function parseRemoveImageFlag(value) {
 function serializePost(post, {
   likeCount = 0,
   likedByMe = false,
+  reactionCount = 0,
+  reactionCounts = emptyReactionCounts(),
+  myReaction = null,
   commentCount = 0,
   latestComment = null,
   viewerId,
-}) {
+} = {}) {
   const id = String(post._id);
   const imageUrls = getPostImageFileNames(post)
     .map((fileName, imageIndex) => `/api/feed/posts/${id}/images/${imageIndex}`);
@@ -794,12 +1266,17 @@ function serializePost(post, {
     author: {
       id: String(post.authorId || post.authorUserId),
       name: post.authorName || '',
-      photoUrl: post.authorPhotoUrl || '',
+      photoUrl: primaryProfilePhotoUrl(
+        post.authorId || post.authorUserId,
+        post.authorPhotoFileNames,
+        post.authorPhotoUrl,
+      ),
       city: post.authorCity || '',
       identityVerified: Boolean(
         post.authorIdentityVerified
         || (post.authorFaceVerifiedAt && post.authorIdentityVerificationStatus === 'approved'),
       ),
+      selfieVerified: Boolean(post.authorFaceVerifiedAt),
     },
     content: post.content || '',
     audience: post.audience || 'all',
@@ -809,6 +1286,9 @@ function serializePost(post, {
     updatedAt: post.updatedAt,
     likeCount,
     likedByMe,
+    reactionCount,
+    reactionCounts,
+    myReaction,
     commentCount,
     latestComment,
     canEdit: Boolean(viewerId && String(post.authorId || post.authorUserId) === String(viewerId)),
@@ -819,16 +1299,33 @@ function removePostImages(imageFileNames) {
   return Promise.all(imageFileNames.map(removePostImage));
 }
 
+async function hasDuplicatePostImageContent(uploadedImages, retainedImageFileNames) {
+  const fingerprints = new Set();
+  for (const fileName of retainedImageFileNames) {
+    const buffer = await readFile(resolvePostImagePath(fileName));
+    fingerprints.add(createHash('sha256').update(buffer).digest('hex'));
+  }
+  for (const image of uploadedImages) {
+    const fingerprint = createHash('sha256').update(image.buffer).digest('hex');
+    if (fingerprints.has(fingerprint)) return true;
+    fingerprints.add(fingerprint);
+  }
+  return false;
+}
+
 async function getAuthorSummary(user) {
   const profile = await Profile.findOne({ userId: user._id })
-    .select('photoUrl city identityVerificationStatus faceVerifiedAt')
+    .select('photoUrl photoFileNames city identityVerificationStatus faceVerifiedAt')
     .lean();
   return {
     id: String(user._id),
     name: user.name,
-    photoUrl: profile ? profile.photoUrl || '' : '',
+    photoUrl: profile
+      ? primaryProfilePhotoUrl(user._id, profile.photoFileNames, profile.photoUrl)
+      : '',
     city: profile ? profile.city || '' : '',
     identityVerified: isIdentityAndPhotoVerified(profile),
+    selfieVerified: Boolean(profile && profile.faceVerifiedAt),
   };
 }
 
@@ -886,11 +1383,15 @@ async function countVisibleComments(postIds, blockedUserIds) {
             id: { $toString: '$latestComment.authorId' },
             name: '$latestComment.authorName',
             photoUrl: { $ifNull: ['$latestAuthorProfile.photoUrl', ''] },
+            photoFileNames: { $ifNull: ['$latestAuthorProfile.photoFileNames', []] },
             identityVerified: {
               $and: [
                 { $ne: ['$latestAuthorProfile.faceVerifiedAt', null] },
                 { $eq: ['$latestAuthorProfile.identityVerificationStatus', 'approved'] },
               ],
+            },
+            selfieVerified: {
+              $ne: [{ $ifNull: ['$latestAuthorProfile.faceVerifiedAt', null] }, null],
             },
           },
           content: '$latestComment.content',
@@ -950,49 +1451,160 @@ async function aggregateCommentPage(match, limit) {
     { $sort: { createdAt: -1, _id: -1 } },
     { $limit: limit + 1 },
     {
+      $lookup: {
+        from: Comment.collection.name,
+        let: { replyToId: '$replyToCommentId' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $ne: ['$$replyToId', null] },
+                  { $eq: ['$_id', '$$replyToId'] },
+                ],
+              },
+            },
+          },
+          { $limit: 1 },
+        ],
+        as: 'replyToComment',
+      },
+    },
+    { $unwind: { path: '$replyToComment', preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: 'replyToComment.authorUserId',
+        foreignField: '_id',
+        as: 'replyToUser',
+      },
+    },
+    { $unwind: { path: '$replyToUser', preserveNullAndEmptyArrays: true } },
+    {
       $project: {
         _id: 1,
         postId: 1,
         parentCommentId: 1,
+        replyToCommentId: 1,
         content: 1,
         createdAt: 1,
         authorId: '$author._id',
         authorName: '$author.name',
         authorPhotoUrl: { $ifNull: ['$authorProfile.photoUrl', ''] },
+        authorPhotoFileNames: { $ifNull: ['$authorProfile.photoFileNames', []] },
         authorIdentityVerificationStatus: '$authorProfile.identityVerificationStatus',
         authorFaceVerifiedAt: '$authorProfile.faceVerifiedAt',
+        replyTo: {
+          $cond: [
+            { $ne: ['$replyToCommentId', null] },
+            { id: '$replyToUser._id', name: '$replyToUser.name' },
+            null,
+          ],
+        },
       },
     },
   ]);
 }
 
-function serializeComment(comment) {
+function serializeComment(comment, viewerId) {
   return {
     id: String(comment._id),
     postId: String(comment.postId),
     parentCommentId: comment.parentCommentId ? String(comment.parentCommentId) : null,
+    replyToCommentId: comment.replyToCommentId ? String(comment.replyToCommentId) : null,
+    replyTo: comment.replyTo || null,
     author: {
       id: String(comment.authorId),
       name: comment.authorName,
-      photoUrl: comment.authorPhotoUrl || '',
+      photoUrl: primaryProfilePhotoUrl(
+        comment.authorId,
+        comment.authorPhotoFileNames,
+        comment.authorPhotoUrl,
+      ),
       identityVerified: Boolean(comment.authorFaceVerifiedAt && comment.authorIdentityVerificationStatus === 'approved'),
+      selfieVerified: Boolean(comment.authorFaceVerifiedAt),
     },
     content: comment.content,
     createdAt: comment.createdAt,
+    canEdit: Boolean(viewerId && String(comment.authorId) === String(viewerId)),
   };
 }
+
+function serializeLatestComment(comment) {
+  if (!comment) return null;
+  const { photoFileNames, ...author } = comment.author;
+  return {
+    ...comment,
+    author: {
+      ...author,
+      photoUrl: primaryProfilePhotoUrl(author.id, photoFileNames, author.photoUrl),
+    },
+  };
+}
+
+const likeComment = asyncHandler(async (req, res) => {
+  const commentId = toObjectId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'That comment is not available.' });
+  const comment = await Comment.findOne({ _id: commentId, deletedAt: null }).lean();
+  if (!comment) return res.status(404).json({ error: 'That comment is no longer available.' });
+  const visible = await findVisiblePost(req, comment.postId);
+  if (visible.error) return res.status(visible.status).json({ error: visible.error });
+  if (isBlocked(visible.blockedUserIds, comment.authorUserId)) {
+    return res.status(404).json({ error: 'That comment is no longer available.' });
+  }
+  try {
+    await CommentLike.updateOne(
+      { commentId: comment._id, userId: req.user._id },
+      { $setOnInsert: { commentId: comment._id, userId: req.user._id } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+  }
+  const [likeCount, actor] = await Promise.all([
+    CommentLike.countDocuments({ commentId: comment._id }),
+    getAuthorSummary(req.user),
+  ]);
+  await notifyCommentLike({
+    req,
+    comment,
+    actor: { _id: req.user._id, name: actor.name, photoUrl: actor.photoUrl },
+  });
+  emitToMembers(req, 'feed:updated', { type: 'comment-like', postId: String(comment.postId) });
+  res.json({ liked: true, likeCount });
+});
+
+const unlikeComment = asyncHandler(async (req, res) => {
+  const commentId = toObjectId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'That comment is not available.' });
+  const comment = await Comment.findOne({ _id: commentId, deletedAt: null }).lean();
+  if (!comment) return res.status(404).json({ error: 'That comment is no longer available.' });
+  await CommentLike.deleteOne({ commentId: comment._id, userId: req.user._id });
+  const likeCount = await CommentLike.countDocuments({ commentId: comment._id });
+  emitToMembers(req, 'feed:updated', { type: 'comment-like', postId: String(comment.postId) });
+  res.json({ liked: false, likeCount });
+});
 
 module.exports = {
   createComment,
   createPost,
+  deleteComment,
   deletePost,
+  getPost,
+  likeComment,
   likePost,
   listComments,
   listFeed,
+  listPostReactions,
   listReplies,
+  parsePostReaction,
   reportComment,
   reportPost,
+  removePostReaction,
   servePostImage,
+  setPostReaction,
+  updateComment,
+  unlikeComment,
   unlikePost,
   updatePost,
 };

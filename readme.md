@@ -10,7 +10,7 @@ A mobile-first dating website starter built with HTML, CSS, vanilla JavaScript, 
 
 ## Run locally
 
-1. Install Node.js 20.19 or newer and MongoDB Community Server, or provision a MongoDB Atlas database.
+1. Install Node.js 20.19 through 24.x and MongoDB Community Server, or provision a MongoDB Atlas database. The hosted Node runtime is pinned to 24.15.0 in `.node-version` because the native SQLite dependency does not build with Node 26.
 2. Install project dependencies with `npm install`.
 3. Copy `.env.example` to `.env` and set `MONGODB_URI` and a random `JWT_SECRET` of at least 32 characters.
 4. Start the Express server with `npm run dev` (or `npm start`). It binds to `0.0.0.0`; there is no separate frontend dev server or API proxy.
@@ -83,3 +83,7 @@ Use the shared Claymorphism / Soft UI / 3D Foam reference as the visual directio
 On Render, create a Node web service using `npm install` as the build command and `npm start` as the start command. Set `NODE_ENV=production`, `MONGODB_URI`, a cryptographically random `JWT_SECRET` of at least 32 characters, `CLIENT_ORIGIN` to the deployed origin, and a production `LOCATION_GEOCODER_BASE_URL` for reverse geocoding. Set `TRUST_PROXY=1` for Render's trusted proxy chain. Keep `.env` out of source control and use Render environment variables for secrets. Configure an externally reachable MongoDB deployment such as MongoDB Atlas.
 
 In production, mount persistent storage and set `UPLOAD_DIRECTORY` to that mount (for example, `/var/data/uploads`); a container's default filesystem may be replaced during deploys and must not be used for member photos.
+
+## Releases
+
+To publish a release, run **Actions → Create release** and select `patch`, `minor`, or `major`. The workflow increments `package.json` and `package-lock.json`, commits the new version, creates a matching `v` tag, and publishes GitHub release notes. The Manage Account version display reads the package version after the updated app is deployed.

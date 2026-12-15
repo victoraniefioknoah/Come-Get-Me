@@ -8,13 +8,13 @@ function createMatchCard(match) {
   link.href = `/pages/messages.html?match=${encodeURIComponent(match.id)}`;
 
   const image = document.createElement('img');
-  image.src = match.person.photoUrl || '/assets/images/profile_placeholder.svg';
+  window.CGMImages.setProfileImage(image, match.person);
   image.alt = '';
   const details = document.createElement('span');
   details.className = 'match-card-details';
   const name = document.createElement('strong');
   name.textContent = match.person.name;
-  window.CGMVerifiedBadge?.appendBadge(name, match.person.identityVerified);
+  window.CGMVerifiedBadge?.appendMemberBadge(name, match.person);
   const city = document.createElement('small');
   city.textContent = match.person.city || 'Say hello and get to know them';
   const action = document.createElement('span');

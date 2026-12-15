@@ -12,8 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
-  <link rel="stylesheet" href="/assets/css/sections.css?v=32">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
+  <link rel="stylesheet" href="/assets/css/sections.css?v=86">
+  <link rel="stylesheet" href="/assets/css/photo_viewer.css?v=1">
   <link rel="stylesheet" href="/assets/css/six_digit_code.css">
 </head>
 <body class="app-shell">
@@ -43,11 +44,17 @@
         <span>Explore</span>
       </a>
       <a class="section-link" href="/pages/app.html?section=interest" data-section="interest">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"></path></svg>
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"></path></svg>
+          <span class="nav-badge" data-nav-badge="interest" hidden></span>
+        </span>
         <span>Interest</span>
       </a>
       <a class="section-link" href="/pages/app.html?section=chat" data-section="chat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H6l-3 2 1-4.2a8 8 0 1 1 16.5-5.8Z"></path><circle cx="8.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="12.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="16.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H6l-3 2 1-4.2a8 8 0 1 1 16.5-5.8Z"></path><circle cx="8.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="12.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle><circle cx="16.5" cy="11.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+          <span class="nav-badge" data-nav-badge="chat" hidden></span>
+        </span>
         <span>Chat</span>
       </a>
     </nav>
@@ -56,6 +63,16 @@
       <button class="app-settings-button app-boost-button" type="button" data-app-boost aria-label="Boost, not available yet" title="Boost is not available yet" disabled hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z"></path></svg>
       </button>
+      <div class="app-public-profile-menu" data-public-profile-menu hidden>
+        <button class="app-settings-button app-public-profile-menu-toggle" type="button" data-public-profile-menu-toggle aria-label="More profile options" title="More options" aria-expanded="false" aria-controls="app-public-profile-menu-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="19" r="1.5"></circle></svg>
+        </button>
+        <div class="app-public-profile-menu-panel" id="app-public-profile-menu-panel" data-public-profile-menu-panel hidden>
+          <button type="button" data-public-profile-menu-action="report">Report profile</button>
+          <button type="button" data-public-profile-menu-action="block">Block member</button>
+          <button type="button" data-public-profile-menu-action="upgrade">Upgrade</button>
+        </div>
+      </div>
       <button class="app-settings-button" type="button" data-notification-toggle aria-label="Open notifications" aria-controls="notification-section">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
         <span class="notification-dot" data-notification-dot hidden></span>
@@ -159,7 +176,7 @@
           <div class="feed-dialog-heading">
             <div>
               <span class="eyebrow">Your post</span>
-              <h2 id="feed-edit-title">Make an edit</h2>
+              <h2 id="feed-edit-title">Edit</h2>
             </div>
             <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close edit post">×</button>
           </div>
@@ -167,14 +184,13 @@
             <label class="feed-sr-only" for="feed-edit-content">Post text</label>
             <textarea id="feed-edit-content" name="content" maxlength="1000" rows="4" placeholder="Share a little moment..."></textarea>
             <div class="feed-edit-preview-gallery" data-edit-preview-gallery aria-label="Current post photos"></div>
-            <label class="feed-photo-picker feed-edit-picker" for="feed-edit-images">Replace photos (up to 5)</label>
+            <label class="feed-sr-only" for="feed-edit-images">Add post photos</label>
             <input class="feed-sr-only" id="feed-edit-images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
-            <label class="feed-remove-image" data-remove-image-control hidden>
-              <input type="checkbox" name="removeImage">
-              Remove the current photos
-            </label>
             <p class="feed-modal-status" data-edit-status role="status"></p>
-            <button class="feed-primary-button" type="submit">Save changes</button>
+            <div class="feed-dialog-actions">
+              <button class="feed-quiet-button" type="button" data-feed-dialog-cancel>Cancel</button>
+              <button class="feed-primary-button" type="submit">Save changes</button>
+            </div>
           </form>
         </dialog>
 
@@ -191,6 +207,22 @@
           <div class="feed-dialog-actions">
             <button class="feed-quiet-button" type="button" data-feed-dialog-cancel>Keep post</button>
             <button class="feed-danger-button" type="button" data-confirm-delete>Remove post</button>
+          </div>
+        </dialog>
+
+        <dialog class="feed-dialog" data-feed-comment-delete-dialog aria-labelledby="feed-comment-delete-title">
+          <div class="feed-dialog-heading">
+            <div>
+              <span class="eyebrow">Your comment</span>
+              <h2 id="feed-comment-delete-title">Delete this comment?</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close delete comment">×</button>
+          </div>
+          <p data-comment-delete-copy>This comment will be removed.</p>
+          <p class="feed-modal-status" data-comment-delete-status role="status"></p>
+          <div class="feed-dialog-actions">
+            <button class="feed-quiet-button" type="button" data-feed-dialog-cancel>Cancel</button>
+            <button class="feed-danger-button" type="button" data-confirm-comment-delete>Delete comment</button>
           </div>
         </dialog>
 
@@ -242,7 +274,6 @@
         <dialog class="feed-dialog feed-comments-dialog" data-feed-comments-dialog aria-labelledby="feed-comments-title">
           <div class="feed-dialog-heading">
             <div>
-              <span class="eyebrow">Keep the conversation thoughtful</span>
               <h2 id="feed-comments-title" data-feed-comments-title>Comments</h2>
             </div>
             <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close comments">×</button>
@@ -250,18 +281,26 @@
           <p class="feed-modal-status" data-comments-status role="status"></p>
           <div class="feed-comment-list" data-feed-comments></div>
           <button class="feed-quiet-button feed-comments-more" type="button" data-comments-more hidden>Load more comments</button>
+          <div class="feed-reply-context" data-reply-context hidden>
+            <span data-reply-context-label></span>
+            <button class="feed-quiet-button" type="button" data-reply-cancel>Cancel</button>
+          </div>
           <form class="feed-comment-form" data-feed-comment-form>
             <label class="feed-sr-only" for="feed-comment-content">Write a comment</label>
-            <textarea id="feed-comment-content" name="content" maxlength="500" rows="2" placeholder="Add a kind thought..." required></textarea>
-            <button class="feed-primary-button" type="submit">Comment</button>
+            <textarea id="feed-comment-content" name="content" maxlength="500" rows="2" placeholder="Write a comment..." required></textarea>
+            <button class="feed-primary-button" data-comment-submit type="submit">Send</button>
           </form>
         </dialog>
-        <dialog class="feed-dialog feed-photo-dialog" data-feed-image-dialog aria-labelledby="feed-image-title">
+        <dialog class="feed-dialog feed-reactions-dialog" data-feed-reactions-dialog aria-labelledby="feed-reactions-title">
           <div class="feed-dialog-heading">
-            <h2 id="feed-image-title">Post photo</h2>
-            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close photo">×</button>
+            <div>
+              <h2 id="feed-reactions-title">Reactions</h2>
+            </div>
+            <button class="feed-dialog-close" type="button" data-feed-dialog-close aria-label="Close reactions">×</button>
           </div>
-          <img class="feed-photo-full" data-feed-full-image alt="">
+          <p class="feed-modal-status" data-reactions-status role="status" aria-live="polite"></p>
+          <div class="feed-reaction-people" data-feed-reactions-list aria-live="polite"></div>
+          <button class="feed-quiet-button feed-comments-more" type="button" data-reactions-more hidden>Load more reactions</button>
         </dialog>
       </section>
       <section class="explore-section" data-explore-section aria-label="Explore profiles" hidden>
@@ -369,51 +408,19 @@
           </form>
         </dialog>
 
-        <dialog class="explore-dialog explore-profile-dialog" data-profile-dialog aria-labelledby="explore-profile-name">
-          <div class="explore-dialog-heading">
-            <span class="eyebrow">A little introduction</span>
-            <button class="explore-dialog-close" type="button" data-profile-close aria-label="Close profile">×</button>
-          </div>
-          <button class="explore-dialog-photo-button" type="button" data-dialog-photo-open hidden aria-label="View photos full size">
-            <img class="explore-dialog-photo" data-dialog-photo alt="">
-          </button>
-          <div class="explore-dialog-profile-copy">
-            <h2 id="explore-profile-name" data-dialog-name></h2>
-            <p data-dialog-location></p>
-            <p data-dialog-income hidden></p>
-            <p data-dialog-bio></p>
-            <div class="interest-list" data-dialog-interests></div>
-            <p class="explore-dialog-liked" data-dialog-liked hidden>You’ve already liked this person.</p>
-            <button class="explore-search-button" type="button" data-like-profile data-dialog-like>♡ Like</button>
-          </div>
-        </dialog>
       </section>
       <section class="interest-section" data-interest-section aria-labelledby="section-heading" hidden>
         <div class="interest-controls">
-          <div class="interest-type-control" data-interest-type-control role="group" aria-label="People who viewed or liked your profile">
-            <button type="button" data-interest-type="views" aria-pressed="true">Viewed Me</button>
-            <button type="button" data-interest-type="likes" aria-pressed="false">Liked Me</button>
+          <div class="interest-filter-control" data-interest-filter-control role="group" aria-label="Filter interested members">
+            <button type="button" data-interest-filter="everyone" aria-pressed="true">Everyone</button>
+            <button type="button" data-interest-filter="verified" aria-pressed="false">Verified</button>
+            <button type="button" data-interest-filter="nearby" aria-pressed="false">Nearby</button>
           </div>
         </div>
         <p class="interest-status" data-interest-status-message role="status" aria-live="polite"></p>
         <p class="interest-notice" data-interest-notice role="status" aria-live="polite"></p>
         <div class="interest-grid" data-interest-list aria-live="polite"></div>
         <button class="interest-load-more" type="button" data-interest-load-more hidden>Load more</button>
-
-        <dialog class="interest-dialog" data-interest-profile-dialog aria-labelledby="interest-profile-name">
-          <div class="interest-dialog-heading">
-            <span class="eyebrow">A little introduction</span>
-            <button class="interest-dialog-close" type="button" data-interest-profile-close aria-label="Close profile">×</button>
-          </div>
-          <button class="interest-dialog-photo-button" type="button" data-interest-profile-photo-open hidden aria-label="View photos full size">
-            <img class="interest-dialog-photo" data-interest-profile-photo alt="">
-          </button>
-          <h2 id="interest-profile-name" data-interest-profile-name></h2>
-          <p class="interest-dialog-location" data-interest-profile-location></p>
-          <p class="interest-dialog-income" data-interest-profile-income hidden></p>
-          <p class="interest-dialog-bio" data-interest-profile-bio></p>
-          <div class="interest-tags" data-interest-profile-tags></div>
-        </dialog>
       </section>
       <section class="chat-section" data-chat-section aria-label="Messages" hidden>
         <h2 class="chat-mutual-heading">Mutual matches</h2>
@@ -459,7 +466,7 @@
               <div class="conversation-placeholder" data-chat-placeholder><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H6l-3 2 1-4.2a8 8 0 1 1 16.5-5.8Z"></path><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"></path></svg><p>Choose a match to start a conversation.</p></div>
               <div class="active-conversation" data-active-conversation hidden>
                 <header class="chat-header">
-                  <button class="chat-back-button" type="button" data-chat-back aria-label="Back to conversations" title="Back to conversations">
+                  <button class="chat-back-button" type="button" data-chat-back aria-label="Back" title="Back">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
                   </button>
                   <img data-chat-photo alt="">
@@ -521,6 +528,13 @@
                     <button class="chat-voice-recording-action" type="button" data-record-cancel aria-label="Discard recording" title="Discard recording">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="M10 11v5m4-5v5"></path></svg>
                     </button>
+                    <div class="chat-voice-preview-inline" data-record-preview hidden>
+                      <button class="chat-voice-preview-play" type="button" data-record-preview-play aria-label="Play voice preview" title="Play voice preview">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"></path></svg>
+                      </button>
+                      <span class="chat-voice-preview-time" data-record-preview-time>0:00</span>
+                      <input class="chat-voice-preview-range" type="range" min="0" max="100" value="0" step="0.1" data-record-preview-range aria-label="Voice preview progress">
+                    </div>
                     <span class="chat-recording-indicator" aria-hidden="true"></span>
                     <span class="chat-recording-time" data-record-timer>0:00</span>
                     <div class="chat-recording-waveform" data-recording-waveform aria-hidden="true"></div>
@@ -581,8 +595,41 @@
         </section>
       </section>
       <section class="notification-section" id="notification-section" data-notification-section aria-labelledby="section-heading" hidden>
+        <div class="activity-centre-header">
+          <div class="activity-centre-title-row">
+            <h2>Activity</h2>
+            <span class="activity-unread-pill" data-notification-unread-label hidden>0 new</span>
+          </div>
+          <div class="activity-centre-controls">
+            <div class="activity-filter-tabs" role="tablist" aria-label="Filter notifications">
+              <button type="button" data-notification-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-notification-filter="comments" aria-pressed="false">Comments</button>
+              <button type="button" data-notification-filter="mentions" aria-pressed="false">Mentions</button>
+            </div>
+            <button type="button" class="activity-mark-all" data-notification-mark-all hidden>Mark all as read</button>
+          </div>
+        </div>
         <p class="notification-status" data-notification-status role="status" aria-live="polite">Loading notifications…</p>
         <div class="notification-list" data-notification-list aria-live="polite"></div>
+      </section>
+      <section class="help-section" data-help-section aria-labelledby="help-title" hidden>
+        <div class="help-contact-panel">
+          <h2 id="help-title">Contact support</h2>
+          <form class="help-contact-form" data-contact-form data-contact-kind="contact">
+            <label>Name <input name="name" autocomplete="name" maxlength="80" required></label>
+            <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Subject <input name="subject" maxlength="120" required></label>
+            <label>Your message <textarea name="message" maxlength="3000" required></textarea></label>
+            <label class="visually-hidden-field" aria-hidden="true">Leave this field empty <input name="website" tabindex="-1" autocomplete="off"></label>
+            <p class="help-contact-privacy">We’ll use your email to reply. Don’t include passwords, payment details, or identity documents.</p>
+            <p class="help-contact-status" data-form-status role="status" aria-live="polite"></p>
+            <button class="button button-dark help-contact-submit" type="submit">Send message</button>
+          </form>
+          <nav class="help-links" aria-label="Account help">
+            <a href="/pages/account-help.html">Account help</a>
+            <a href="/pages/appeal.html">Account decisions</a>
+          </nav>
+        </div>
       </section>
       <section class="profile-overview" data-profile-section aria-labelledby="profile-view-title" hidden>
         <h1 class="sr-only" id="profile-view-title">Profile</h1>
@@ -594,12 +641,19 @@
           <div class="profile-mobile-home">
             <header class="profile-mobile-identity">
               <img class="profile-mobile-photo" data-profile-home-photo src="/assets/images/profile_placeholder.svg" alt="Add a profile photo">
-              <h2 data-profile-home-name>My Profile</h2>
+              <div class="profile-mobile-name-row">
+                <div class="profile-mobile-name-wrap">
+                  <h2 data-profile-home-name>My Profile</h2>
+                  <span class="profile-verification-mark" data-profile-home-verification-mark hidden aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M9.55 17.65 4.9 13l1.4-1.4 3.25 3.25 8.15-8.15 1.4 1.4-9.55 9.55Z"></path></svg>
+                  </span>
+                </div>
+              </div>
               <span class="profile-verification" data-profile-home-verification hidden>Selfie-verified</span>
               <button class="profile-home-preview-link" type="button" data-profile-home-preview>View profile</button>
             </header>
             <nav class="profile-quick-links" aria-label="Profile shortcuts">
-              <a href="/pages/edit_profile.html">
+              <a href="/pages/app.html?section=meet_me&amp;view=profile&amp;profileMode=edit">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.4-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.4 16 4 20Z"></path></svg>
                 <span>Edit profile</span>
                 <svg class="profile-quick-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
@@ -612,6 +666,7 @@
             </nav>
           </div>
           <div class="profile-dynamic-content" data-profile-edit-content></div>
+          <p class="profile-overview-status" data-profile-status role="status" aria-live="polite"></p>
           <button class="profile-edit-all" type="button" data-profile-add-photo hidden>Add a photo</button>
           <a class="profile-edit-all" href="/pages/edit_profile.html">Edit profile answers</a>
           <div class="profile-account-panel">
@@ -642,9 +697,8 @@
               <a href="/pages/app.html?section=meet_me&amp;view=account" data-account-view><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path><circle cx="12" cy="12" r="10"></circle></svg></span><span>Manage account</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
               <a href="/pages/app.html?section=meet_me&amp;view=preferences" data-preferences-view><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2"></circle><circle cx="16" cy="12" r="2"></circle><circle cx="10" cy="18" r="2"></circle></svg></span><span>Preferences</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
               <a href="/pages/safety-privacy.html"><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"></path><path d="m8.5 12 2.2 2.2 4.8-4.8"></path></svg></span><span>Safety center</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
-              <a href="/pages/account-help.html"><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 3v3m9 6h-3M12 21v-3M3 12h3"></path></svg></span><span>Help</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+              <a href="/pages/app.html?section=help"><span class="profile-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 3v3m9 6h-3M12 21v-3M3 12h3"></path></svg></span><span>Help</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
             </nav>
-            <p class="profile-overview-status" data-profile-status role="status" aria-live="polite"></p>
             <button class="profile-logout" type="button" data-profile-logout>Log out</button>
           </div>
         </section>
@@ -656,17 +710,18 @@
         <div class="profile-photo-manager-heading">
           <div>
             <h2 id="profile-photo-manager-title">Manage your photos</h2>
-            <p>Select photos from your device, then remove any you don’t want with ×.</p>
           </div>
-          <button class="profile-photo-manager-close" type="button" data-photo-manager-close aria-label="Close photo manager">×</button>
+          <button class="profile-photo-manager-close" type="button" data-photo-manager-close aria-label="Back to My Profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          </button>
         </div>
-        <h3 data-photo-manager-saved-heading>Your photos</h3>
+        <h3 data-photo-manager-saved-heading>My photos</h3>
+        <p class="profile-photo-manager-guidance">Only clear photos showing your face can be your main photo. <a href="/pages/community-guidelines.html">Photo guidelines</a></p>
         <div class="profile-photo-manager-grid" data-photo-manager-saved aria-label="Current profile photos"></div>
         <p class="profile-photo-manager-empty" data-photo-manager-empty hidden>You haven’t added a photo yet.</p>
-        <h3 data-photo-manager-pending-heading hidden>Selected to add</h3>
-        <div class="profile-photo-manager-grid" data-photo-manager-pending aria-label="Photos selected to add"></div>
         <input class="profile-photo-manager-input" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-manager-input hidden>
         <p class="profile-photo-manager-limit" data-photo-manager-limit></p>
+        <p class="profile-photo-manager-reorder-hint" data-photo-manager-reorder-hint>Drag to reorder</p>
         <p class="profile-photo-manager-status" data-photo-manager-status role="status" aria-live="polite"></p>
         <div class="profile-photo-manager-actions">
           <button class="profile-photo-manager-choose" type="button" data-photo-manager-choose>Choose photos</button>
@@ -761,25 +816,40 @@
           </div>
         </section>
         <p class="account-settings-status" data-account-status role="status" aria-live="polite"></p>
-        <p class="account-version">29.50.2176</p>
+        <p class="account-version" data-app-version role="status" aria-live="polite" hidden>
+          App version: <strong data-app-version-value></strong>
+        </p>
         <dialog class="account-settings-dialog" data-contact-settings-dialog aria-labelledby="contact-settings-title">
           <form data-contact-settings-form>
-            <h2 id="contact-settings-title">Contact Settings</h2>
-            <p>Choose which emails you’d like to receive. You can change these choices at any time.</p>
+            <h2 id="contact-settings-title">Notifications &amp; Contact Settings</h2>
+            <p>Activity notifications stay available in your Activity centre. Choose which browser push and email alerts you receive.</p>
             <fieldset class="contact-settings-options">
-              <legend>Email notifications</legend>
+              <legend>Browser push notifications</legend>
+              <div class="notification-push-banner">
+                <button type="button" class="account-settings-action" data-enable-browser-push>Enable browser notifications</button>
+                <small data-browser-push-status></small>
+              </div>
+              <label><input type="checkbox" name="push_postReactions"><span>Post reactions</span></label>
+              <label><input type="checkbox" name="push_comments"><span>Comments</span></label>
+              <label><input type="checkbox" name="push_commentLikes"><span>Comment likes</span></label>
+              <label><input type="checkbox" name="push_replies"><span>Replies</span></label>
+              <label><input type="checkbox" name="push_mentions"><span>Mentions</span></label>
+            </fieldset>
+            <fieldset class="contact-settings-options">
+              <legend>Feed email notifications</legend>
+              <label><input type="checkbox" name="email_postReactionsDigest"><span>Post reactions digest</span></label>
+              <label><input type="checkbox" name="email_comments"><span>Comments</span></label>
+              <label><input type="checkbox" name="email_commentLikesDigest"><span>Comment likes digest</span></label>
+              <label><input type="checkbox" name="email_replies"><span>Replies</span></label>
+              <label><input type="checkbox" name="email_mentions"><span>Mentions</span></label>
+            </fieldset>
+            <fieldset class="contact-settings-options">
+              <legend>Account &amp; marketing emails</legend>
               <label><input type="checkbox" name="emailMatchNotifications"><span>New match notifications</span></label>
               <label><input type="checkbox" name="emailMessageNotifications"><span>New message notifications</span></label>
               <label><input type="checkbox" name="emailActivityUpdates"><span>Dating activity updates</span></label>
               <label><input type="checkbox" name="emailMarketing"><span>Promotional and marketing emails</span></label>
-            </fieldset>
-            <fieldset class="contact-settings-options">
-              <legend>Other notifications</legend>
               <label><input type="checkbox" name="inAppNotifications"><span>In-app notifications</span></label>
-              <div class="contact-settings-push-note">
-                <strong>Push notifications</strong>
-                <p>Manage push notifications in your device settings.</p>
-              </div>
             </fieldset>
             <p data-contact-settings-status role="status" aria-live="polite"></p>
             <div class="account-dialog-actions account-dialog-actions--spread">
@@ -815,7 +885,14 @@
           <form data-account-action-form>
             <h2 id="account-action-title" data-account-action-title>Confirm account action</h2>
             <p data-account-action-copy></p>
-            <label data-account-password-label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+            <label data-account-password-label for="account-action-password">Password</label>
+            <div class="password-control">
+              <input id="account-action-password" type="password" name="password" data-password-input autocomplete="current-password" required>
+              <button type="button" class="password-visibility" data-password-toggle data-password-label="account password" aria-controls="account-action-password" aria-label="Show account password" aria-pressed="false">
+                <svg data-password-icon="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                <svg data-password-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.7A10.7 10.7 0 0 1 12 5.5c6.1 0 9.5 6.5 9.5 6.5a15.3 15.3 0 0 1-3.1 3.8M6.2 6.2C3.9 7.8 2.5 12 2.5 12s3.4 6.5 9.5 6.5a10.5 10.5 0 0 0 4-.8"/></svg>
+              </button>
+            </div>
             <p data-account-action-status role="status" aria-live="polite"></p>
             <div class="account-dialog-actions">
               <button type="button" data-account-action-cancel>Cancel</button>
@@ -921,26 +998,30 @@
 
   <!-- Keeps the concealed sign-in gesture available without adding a public admin link. -->
   <script src="/assets/js/admin_entry.js" defer></script>
-  <script src="/assets/js/verified_badge.js" defer></script>
+  <script src="/assets/js/verified_badge.js?v=2" defer></script>
   <script src="/assets/js/custom_select.js" defer></script>
-  <script src="/assets/js/profile_photo_viewer.js" defer></script>
+  <script src="/assets/js/member_images.js?v=1" defer></script>
+  <script src="/assets/js/profile_photo_viewer.js?v=6" defer></script>
   <script src="/assets/js/profile_views.js" defer></script>
-  <script src="/assets/js/discover.js" defer></script>
-  <script src="/assets/js/explore.js" defer></script>
-  <script src="/assets/js/feed.js?v=4" defer></script>
-  <script src="/assets/js/interest.js" defer></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/assets/js/realtime.js" defer></script>
-  <script src="/assets/js/messages.js?v=3" defer></script>
-  <script src="/assets/js/profile_overview.js?v=2" defer></script>
+  <script src="/assets/js/discover.js?v=3" defer></script>
+  <script src="/assets/js/explore.js?v=5" defer></script>
+  <script src="/assets/js/feed.js?v=19" defer></script>
+  <script src="/assets/js/interest.js?v=11" defer></script>
+  <script src="/assets/js/push_notifications.js?v=2" defer></script>
+  <script src="/assets/js/messages.js?v=12" defer></script>
+  <script src="/assets/js/profile_overview.js?v=24" defer></script>
   <script src="/assets/js/six_digit_code.js" defer></script>
   <script src="/assets/js/location_data.js" defer></script>
   <script src="/vendor/libphonenumber-js/libphonenumber-max.js" defer></script>
   <script src="/assets/js/phone_verification.js" defer></script>
   <script src="/assets/js/account_phone_settings.js" defer></script>
-  <script src="/assets/js/account_settings.js" defer></script>
+  <script src="/assets/js/account_settings.js?v=2" defer></script>
   <script src="/assets/js/preferences.js" defer></script>
-  <script src="/assets/js/section_navigation.js" defer></script>
+  <script src="/assets/js/contact_forms.js" defer></script>
+  <script src="/assets/js/password_visibility.js" defer></script>
+  <script src="/assets/js/section_navigation.js?v=5" defer></script>
   <script src="/assets/js/global_footer.js" defer></script>
 </body>
 </html>

@@ -82,6 +82,35 @@
     }
   }
 
+  function attachInfoTrigger(element) {
+    if (!element || element.dataset?.cgmVerifiedBound === 'true') return element;
+    if (element.dataset) element.dataset.cgmVerifiedBound = 'true';
+    if (element.tagName !== 'BUTTON') {
+      element.setAttribute('role', 'button');
+      element.setAttribute('tabindex', '0');
+    }
+    if (!element.getAttribute('aria-label')) {
+      element.setAttribute('aria-label', 'ID & Photo Verified');
+    }
+    element.setAttribute('title', 'ID & Photo Verified');
+    element.classList?.add?.('cgm-verified-trigger');
+    element.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openInfoPanel();
+    });
+    if (element.tagName !== 'BUTTON') {
+      element.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          openInfoPanel();
+        }
+      });
+    }
+    return element;
+  }
+
   function createBadge() {
     const button = document.createElement('button');
     button.type = 'button';
@@ -97,16 +126,45 @@
     return button;
   }
 
-  function appendBadge(container, isVerified) {
-    if (!container || !isVerified) return null;
-    const badge = createBadge();
-    container.append(badge);
+  function createSelfieBadge() {
+    const badge = document.createElement('span');
+    badge.className = 'cgm-verified-badge cgm-verified-badge--selfie';
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', 'Selfie verified');
+    badge.setAttribute('title', 'Selfie verified');
+    badge.append(createCheckSvg(11));
     return badge;
   }
 
+  function appendNameBadge(container, badge) {
+    if (!container) return null;
+    const name = document.createElement('span');
+    name.className = 'cgm-verified-name';
+    while (container.firstChild) name.append(container.firstChild);
+    name.append(badge);
+    container.replaceChildren(name);
+    return badge;
+  }
+
+  function appendBadge(container, isVerified) {
+    if (!container || !isVerified) return null;
+    return appendNameBadge(container, createBadge());
+  }
+
+  function appendMemberBadge(container, member) {
+    if (!container || !member) return null;
+    if (member.identityVerified === true) return appendNameBadge(container, createBadge());
+    if (member.selfieVerified === true || member.faceVerifiedAt) {
+      return appendNameBadge(container, createSelfieBadge());
+    }
+    return null;
+  }
+
   globalScope.CGMVerifiedBadge = {
+    attachInfoTrigger,
     createBadge,
     appendBadge,
+    appendMemberBadge,
     openInfoPanel,
   };
 }(window));
