@@ -48,7 +48,6 @@ if (profileForm) {
   const heightLabel = profileForm.querySelector('[data-height-label]');
   const siblingLabel = profileForm.querySelector('[data-sibling-label]');
   const review = profileForm.querySelector('[data-profile-review]');
-  const completionMessage = completedPanel.querySelector('[data-completion-message]');
   const arrayFields = new Set([
     'interestedIn', 'relationshipGoals', 'languages', 'interests', 'personalityTypes',
     'partnerQualities', 'relationshipPriorities',
@@ -92,6 +91,7 @@ if (profileForm) {
     bio: 5,
     career: 6,
     partner: partnerPreferencesStepIndex,
+    verification: identityStepIndex,
   };
   const photoStepIndexes = [firstPhotoStepIndex, firstPhotoStepIndex + 1, firstPhotoStepIndex + 2];
   let currentStep = 0;
@@ -359,6 +359,27 @@ if (profileForm) {
       if (pledge && !pledge.checked) pledge.setCustomValidity('Please accept the community promise to finish.');
     }
 
+    const unansweredSelect = [...step.querySelectorAll('select[name]')]
+      .find((select) => !select.value);
+    const unansweredText = [...step.querySelectorAll('input[type="text"][name], textarea[name]')]
+      .find((control) => control.name !== 'partnerQualitiesOther'
+        && !control.value.trim());
+    const unansweredGroup = [...arrayFields]
+      .filter((field) => step.querySelector(`[name="${field}"]`))
+      .find((field) => !step.querySelector(`[name="${field}"]:checked`));
+    const unansweredRange = [...step.querySelectorAll('input[data-profile-range]')]
+      .find((control) => control.dataset.touched !== 'true'
+        && (!profile || profile[control.name] == null));
+    if (unansweredSelect || unansweredText || unansweredGroup || unansweredRange) {
+      profileMessage.textContent = 'Answer every question before continuing.';
+      const missing = unansweredSelect || unansweredText || unansweredRange;
+      if (missing) missing.focus();
+      else if (unansweredGroup) {
+        step.querySelector(`[name="${unansweredGroup}"]`).focus();
+      }
+      return false;
+    }
+
     const invalidControl = controls.find((control) => !control.checkValidity());
     if (!invalidControl) return true;
     invalidControl.reportValidity();
@@ -465,7 +486,6 @@ if (profileForm) {
           payload[field] = textInput && textInput.type !== 'checkbox'
             ? textInput.value.split(',').map((item) => item.trim()).filter(Boolean)
             : payload[field];
-          if (field === 'languages') payload[field] = payload[field].filter((language) => language !== 'None');
         }
       }
     }
@@ -485,10 +505,7 @@ if (profileForm) {
         const noAgePreference = name.startsWith('partnerAge')
           && step.querySelector('[name="partnerAgeMin"]').value === '18'
           && step.querySelector('[name="partnerAgeMax"]').value === '100';
-        const untouchedRange = control.dataset.profileRange
-          && control.dataset.touched !== 'true'
-          && (!profile || profile[name] == null);
-        payload[name] = value === '' || noAgePreference || untouchedRange
+        payload[name] = value === '' || noAgePreference
           || (name === 'distanceKm' && value === '500')
           ? null
           : Number(value);
@@ -533,9 +550,6 @@ if (profileForm) {
       && [phoneNumberStepIndex, phoneCodeStepIndex].includes(currentStep)) {
       setStep(firstPhotoStepIndex);
     }
-    completionMessage.textContent = verificationState.faceVerified
-      ? 'Your profile is saved and verification is complete.'
-      : 'Your profile is saved, but will remain hidden until verification is complete.';
     refreshReview();
   }
 
@@ -1406,7 +1420,9 @@ if (profileForm) {
     const requestedField = new URLSearchParams(window.location.search).get('field');
     const requestedTitle = new URLSearchParams(window.location.search).get('title');
     const focusedStep = profileEditFocusSteps[requestedFocus];
-    const initialStep = requestedFocus === 'photos'
+    const initialStep = new URLSearchParams(window.location.search).get('resume') === '1'
+      ? 0
+      : requestedFocus === 'photos'
       ? verificationState.phoneEnabled && !verificationState.phoneVerified
         ? phoneNumberStepIndex
         : firstPhotoStepIndex

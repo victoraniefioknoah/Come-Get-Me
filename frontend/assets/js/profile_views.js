@@ -11,5 +11,7 @@ window.recordProfileView = async function recordProfileView(targetUserId) {
   if (response.ok) return;
 
   const result = await response.json();
-  throw new Error(result.error || 'We could not record this profile view.');
+  const error = new Error(result.error || 'We could not record this profile view.');
+  error.status = response.status;
+  throw error;
 };

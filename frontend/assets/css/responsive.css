@@ -1,20 +1,19 @@
 /* Responsive layout for the homepage; shared footer breakpoints live in main.css. */
 @media (min-width: 1450px) {
-  .site-header,.hero,.site-footer { padding-right: max(7.2%, calc((100% - 1260px)/2)); padding-left: max(7.2%, calc((100% - 1260px)/2)); }
   .hero { min-height: 720px; }
 }
 @media (max-width: 900px) {
-  .site-header { padding: 0 5%; }
+  .site-header { padding: 0 8px; }
   .main-nav { gap: 18px; margin-left: 0; }
-  .hero { min-height: 585px; padding: 55px 5% 65px; grid-template-columns: 1.05fr .95fr; }
+  .hero { min-height: 520px; padding: 42px 8px 48px; grid-template-columns: 1.05fr .95fr; }
   .hero h1 { font-size: 59px; }
-  .hero-visual { height: 425px; margin-left: 0; }
+  .hero-visual { height: 380px; margin-left: 0; }
   .note-top { left: -6px; }.note-bottom { right: -10px; }
-  .hero-bottom-line { right: 5%; left: 5%; }
-  .promise-section { padding-right: 7%; padding-left: 7%; }
+  .hero-bottom-line { right: 8px; left: 8px; }
+  .promise-section { padding-right: 8px; padding-left: 8px; }
 }
 @media (max-width: 650px) {
-  .site-header { height: 67px; padding: 0 20px; }
+  .site-header { height: 67px; padding: 0 8px; }
   .brand { gap: 8px; font-size: 13px; }
   .brand-mark { width: 36px; height: 36px; flex-basis: 36px; font-size: 16px; }
   .brand-mark::after { width: 6px; height: 6px; top: 3px; right: 3px; }
@@ -22,30 +21,30 @@
   .main-nav { display: none; }
   .header-actions { gap: 15px; font-size: 11px; }
   .button-small { min-height: 36px; padding: 0 12px; gap: 9px; }
-  .hero { min-height: auto; padding: 53px 23px 57px; grid-template-columns: 1fr; }
+  .hero { min-height: auto; padding: 42px 8px 44px; grid-template-columns: 1fr; }
   .hero-copy { padding: 0; }
-  .hero h1 { margin: 20px 0 13px; font-size: clamp(53px, 14vw, 72px); }
+  .hero h1 { margin: 16px 0 10px; font-size: clamp(53px, 14vw, 72px); }
   .hero-description { max-width: 370px; font-size: 12px; }
-  .hero-buttons { gap: 17px; margin-top: 22px; }
+  .hero-buttons { gap: 12px; margin-top: 16px; }
   .button { min-height: 44px; padding: 0 15px; gap: 13px; font-size: 11px; }
-  .social-proof { margin-top: 25px; }
-  .hero-visual { width: min(100%, 390px); height: 390px; margin: 34px auto 6px; }
+  .social-proof { margin-top: 18px; }
+  .hero-visual { width: 100%; height: 330px; margin: 20px 0 0; }
   .photo-frame { inset: 16px 27px 19px; }
   .note-top { top: 0; left: -4px; padding: 11px 12px; }
   .note-bottom { right: -5px; bottom: 0; padding: 10px 12px; }
   .hero-bottom-line { bottom: 19px; gap: 9px; font-size: 6px; letter-spacing: .8px; }
-  .intro-section { padding: 67px 22px 72px; }
-  .section-heading { margin-bottom: 31px; }
+  .intro-section { padding: 48px 8px 52px; }
+  .section-heading { margin-bottom: 22px; }
   .section-heading h2,.promise-copy h2 { font-size: 42px; }
   .feature-grid { grid-template-columns: 1fr; gap: 11px; }
-  .feature-card { min-height: 195px; padding: 20px; }
-  .feature-number { margin-top: 14px; }
-  .promise-section { padding: 56px 25px 60px; grid-template-columns: 1fr; gap: 35px; }
-  .promise-art { width: 250px; height: 250px; }
-  .promise-circle { width: 132px; height: 132px; }
+  .feature-card { min-height: 160px; padding: 16px; }
+  .feature-number { margin-top: 10px; }
+  .promise-section { padding: 42px 8px 44px; grid-template-columns: 1fr; gap: 24px; }
+  .promise-art { width: 210px; height: 210px; }
+  .promise-circle { width: 116px; height: 116px; }
   .promise-copy { max-width: 420px; margin: auto; }
   .promise-copy h2 { font-size: 43px; }
-  .closing-cta { min-height: 360px; padding-top: 65px; }
+  .closing-cta { min-height: 300px; padding-top: 48px; }
   .closing-cta h2 { font-size: 51px; }
   .cta-flower { top: 18px; right: 6%; font-size: 54px; }
 }

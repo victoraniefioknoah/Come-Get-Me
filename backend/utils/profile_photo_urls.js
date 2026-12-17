@@ -1,3 +1,4 @@
+// Builds consistent public URLs for uploaded profile photos.
 function publicProfilePhotoUrls(userId, photoFileNames) {
   if (!Array.isArray(photoFileNames) || photoFileNames.length === 0) return [];
   const profileId = encodeURIComponent(String(userId || ''));

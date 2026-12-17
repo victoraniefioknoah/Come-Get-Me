@@ -21,7 +21,6 @@
   const homeName = section.querySelector('[data-profile-home-name]');
   const homeVerification = section.querySelector('[data-profile-home-verification]');
   const homeVerificationMark = section.querySelector('[data-profile-home-verification-mark]');
-  const homePreview = section.querySelector('[data-profile-home-preview]');
   const photoManager = document.querySelector('[data-profile-photo-manager]');
   const photoManagerClose = photoManager && photoManager.querySelector('[data-photo-manager-close]');
   const photoManagerSavedHeading = photoManager && photoManager.querySelector('[data-photo-manager-saved-heading]');
@@ -1516,7 +1515,7 @@
         if (sectionHeading) sectionHeading.textContent = `${result.user.name || 'Member'}’s Profile`;
         document.title = `${result.user.name || 'Profile'} — Come & Get Me`;
         window.recordProfileView(profileId).catch((error) => {
-          if (loadedProfileId !== profileId) return;
+          if (loadedProfileId !== profileId || error.status === 404) return;
           publicStatus.hidden = false;
           publicStatus.textContent = error.message || 'We could not record this profile view.';
         });
@@ -1613,7 +1612,6 @@
     });
   }
   if (addPhotosShortcut) addPhotosShortcut.addEventListener('click', openPhotoManager);
-  if (homePreview) homePreview.addEventListener('click', () => activateTab('preview'));
   editContent.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-photo-manager-open]');
     if (!trigger) return;
@@ -1887,25 +1885,37 @@
           <div class="first-contact-header">
             <div class="first-contact-recipient">
               <img class="first-contact-avatar" alt="" data-first-contact-avatar>
-              <div>
-                <h2 id="first-contact-title" data-first-contact-title>Say hi</h2>
-                <p class="first-contact-subtitle" data-first-contact-subtitle></p>
-              </div>
+              <h2 id="first-contact-title" data-first-contact-title></h2>
             </div>
             <button type="button" class="first-contact-close" aria-label="Close">×</button>
           </div>
-          <label class="first-contact-label" for="first-contact-input">Your message</label>
-          <textarea id="first-contact-input" class="first-contact-textarea" rows="4" maxlength="10000" placeholder="Write a thoughtful opening message…"></textarea>
+          <section class="first-contact-prompt" aria-labelledby="first-contact-prompt-title">
+            <svg class="first-contact-prompt-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="m4 7 8 6 8-6"></path>
+            </svg>
+            <span class="first-contact-prompt-badge" data-first-contact-badge hidden></span>
+            <h3 id="first-contact-prompt-title">Ready to say hi?</h3>
+            <p data-first-contact-copy></p>
+          </section>
           <p class="first-contact-error" data-first-contact-error role="alert" hidden></p>
-          <div class="first-contact-actions">
-            <button type="button" class="first-contact-cancel" data-first-contact-cancel>Cancel</button>
-            <button type="submit" class="first-contact-send" data-first-contact-send>Send message</button>
+          <div class="first-contact-composer">
+            <textarea id="first-contact-input" class="first-contact-textarea" rows="1" maxlength="10000" aria-label="Introduce yourself" placeholder="Introduce yourself"></textarea>
+            <button type="submit" class="first-contact-send" data-first-contact-send aria-label="Send first contact">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m21 3-7.2 18-3.8-7-7-3.8L21 3Z"></path>
+                <path d="M10 14 21 3"></path>
+              </svg>
+            </button>
           </div>
         </form>
       `;
       document.body.append(firstContactComposer);
       firstContactComposer.querySelector('.first-contact-close').addEventListener('click', () => firstContactComposer.close());
-      firstContactComposer.querySelector('[data-first-contact-cancel]').addEventListener('click', () => firstContactComposer.close());
+      firstContactComposer.querySelector('#first-contact-input').addEventListener('input', (event) => {
+        event.currentTarget.style.height = 'auto';
+        event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 120)}px`;
+      });
       firstContactComposer.addEventListener('click', (event) => {
         if (event.target === firstContactComposer) firstContactComposer.close();
       });
@@ -1913,7 +1923,8 @@
 
     const avatarEl = firstContactComposer.querySelector('[data-first-contact-avatar]');
     const titleEl = firstContactComposer.querySelector('[data-first-contact-title]');
-    const subtitleEl = firstContactComposer.querySelector('[data-first-contact-subtitle]');
+    const badgeEl = firstContactComposer.querySelector('[data-first-contact-badge]');
+    const copyEl = firstContactComposer.querySelector('[data-first-contact-copy]');
     const textarea = firstContactComposer.querySelector('#first-contact-input');
     const errorEl = firstContactComposer.querySelector('[data-first-contact-error]');
     const sendBtn = firstContactComposer.querySelector('[data-first-contact-send]');
@@ -1924,11 +1935,16 @@
       userId: profile.userId,
       fallback: placeholderPhoto,
     });
-    titleEl.textContent = `Say hi to ${user && user.name ? user.name : 'this member'}`;
-    subtitleEl.textContent = viewerState.firstContactAllowance && viewerState.firstContactAllowance.isPremium
-      ? 'Included with your membership'
-      : 'Uses your 1 free first-contact message every 24 hours';
+    titleEl.textContent = user && user.name ? user.name : 'Member';
+    const allowance = viewerState.firstContactAllowance;
+    const isFreeFirstContact = Boolean(allowance && allowance.eligible && !allowance.isPremium);
+    badgeEl.hidden = !isFreeFirstContact;
+    badgeEl.textContent = isFreeFirstContact ? '✦ This one is on us!' : '';
+    copyEl.textContent = isFreeFirstContact
+      ? 'Send this First Contact for free, then it’s their turn to reply. You got this!'
+      : 'Start a conversation with a thoughtful First Contact. A genuine hello can make all the difference.';
     textarea.value = '';
+    textarea.style.height = '';
     errorEl.hidden = true;
     errorEl.textContent = '';
     sendBtn.disabled = false;
@@ -1981,7 +1997,6 @@
     };
 
     if (!firstContactComposer.open) firstContactComposer.showModal();
-    requestAnimationFrame(() => textarea.focus());
   }
 
   function buildPublicProfileActions(profileId, profile, user, viewerState) {

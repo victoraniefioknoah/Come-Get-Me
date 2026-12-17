@@ -187,7 +187,7 @@
       profile = payload.profile;
       render();
       status.textContent = payload.locationEstimateAvailable === false
-        ? 'Your preferences are saved, but we couldn’t estimate distance for this location. Try again later or choose Anywhere.'
+        ? 'Your preferences are saved, but we could not match this profile location for distance estimates.'
         : 'Your preferences are saved.';
       document.dispatchEvent(new CustomEvent('app:preferences-saved'));
     } catch (error) {

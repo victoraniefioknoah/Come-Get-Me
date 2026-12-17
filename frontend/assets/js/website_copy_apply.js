@@ -1,3 +1,4 @@
+// Loads saved website text overrides and applies them to the current page.
 (async function applyWebsiteCopy() {
   const response = await fetch('/api/website-copy', {
     credentials: 'same-origin',

@@ -54,23 +54,14 @@ function isPublicIp(value) {
 }
 
 function providerUrls(clientIp) {
-  if (!clientIp) {
-    return [
-      `${providerBaseUrl}/json`,
-      'https://ipwho.is/',
-      'https://get.geojs.io/v1/ip/geo.json',
-      'http://ip-api.com/json/',
-    ];
-  }
   if (!isPublicIp(clientIp)) throw new IpLocationLookupError();
   const address = clientIp.toLowerCase().startsWith('::ffff:')
     ? clientIp.slice('::ffff:'.length)
     : clientIp;
   return [
-    `${providerBaseUrl}/${address}/json`,
     `https://ipwho.is/${address}`,
+    `${providerBaseUrl}/${address}/json`,
     `https://get.geojs.io/v1/ip/geo/${address}.json`,
-    `http://ip-api.com/json/${address}`,
   ];
 }
 
@@ -81,6 +72,14 @@ function boundedText(value, maxLength) {
 function normalizeCallingCode(value) {
   const digits = typeof value === 'string' ? value.trim().replace(/^\+/, '') : '';
   return /^[1-9]\d{0,2}$/.test(digits) ? `+${digits}` : '';
+}
+
+function validCoordinate(value, minimum, maximum) {
+  if (value === null || value === undefined || value === '') return null;
+  const coordinate = Number(value);
+  return Number.isFinite(coordinate) && coordinate >= minimum && coordinate <= maximum
+    ? coordinate
+    : null;
 }
 
 function normalizeProviderLocation(data) {
@@ -100,6 +99,8 @@ function normalizeProviderLocation(data) {
   const callingValue = data.country_calling_code
     || (data.calling && data.calling.code)
     || data.calling_code;
+  const latitude = validCoordinate(data.latitude, -90, 90);
+  const longitude = validCoordinate(data.longitude, -180, 180);
 
   return {
     country_code: countryCode,
@@ -109,6 +110,8 @@ function normalizeProviderLocation(data) {
     postal: boundedText(postalValue, 20),
     country_calling_code: normalizeCallingCode(callingValue)
       || getCountryCallingCode(countryCode),
+    latitude,
+    longitude,
   };
 }
 
@@ -157,4 +160,5 @@ module.exports = {
   IpLocationLookupError,
   isPublicIp,
   lookupIpLocation,
+  normalizeProviderLocation,
 };

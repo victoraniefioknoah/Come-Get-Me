@@ -1,3 +1,4 @@
+// Restores safe page scroll and form state without retaining sensitive fields.
 (function installPageState(root) {
   const SCROLL_PREFIX = 'cgm:page-state:scroll:';
   const FORM_PREFIX = 'cgm:page-state:form:';

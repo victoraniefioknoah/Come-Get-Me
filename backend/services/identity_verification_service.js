@@ -1,3 +1,4 @@
+// Handles phone-verification codes, provider delivery, and attempt limits.
 const crypto = require('node:crypto');
 
 const PHONE_RESEND_COOLDOWN_SECONDS = 30;

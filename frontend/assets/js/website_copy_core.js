@@ -1,3 +1,4 @@
+// Applies editable website text and exposes shared copy-management helpers.
 (function initializeWebsiteCopyCore(root) {
   const windowMessageAdapters = new WeakMap();
   const EDITABLE_ATTRIBUTES = ['placeholder', 'aria-label', 'alt', 'title', 'content', 'value'];

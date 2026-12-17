@@ -1,3 +1,4 @@
+// Sends account and platform email through the configured mail provider.
 const nodemailer = require('nodemailer');
 const { buildEmailTemplate } = require('./email_template');
 

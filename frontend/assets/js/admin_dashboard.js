@@ -104,9 +104,36 @@ const adminMenuClose = document.querySelector('[data-admin-menu-close]');
 const adminMenuBackdrop = document.querySelector('[data-admin-menu-backdrop]');
 const adminMain = document.querySelector('.admin-main');
 const adminMobileHeader = document.querySelector('.admin-mobile-header');
+const adminShell = document.querySelector('.admin-shell');
+const adminSidebarCollapse = document.querySelector('[data-admin-sidebar-collapse]');
 const mobileMenuQuery = window.matchMedia('(max-width: 1024px)');
+const adminSidebarPreferenceKey = 'come-get-me-admin-sidebar-collapsed';
+document.querySelectorAll('.admin-nav button').forEach((button) => {
+  button.title = button.textContent.trim();
+});
 let previousMenuFocus = null;
 let previousBodyOverflow = '';
+
+function setAdminSidebarCollapsed(collapsed, persist = true) {
+  if (!adminShell || !adminSidebarCollapse) return;
+  const isCollapsed = Boolean(collapsed);
+  adminShell.dataset.sidebarCollapsed = String(isCollapsed);
+  adminSidebarCollapse.setAttribute('aria-expanded', String(!isCollapsed));
+  adminSidebarCollapse.setAttribute('aria-label', isCollapsed ? 'Expand administration sidebar' : 'Collapse administration sidebar');
+  adminSidebarCollapse.title = isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  if (persist) {
+    try { window.localStorage.setItem(adminSidebarPreferenceKey, String(isCollapsed)); } catch { /* Storage can be unavailable in private contexts. */ }
+  }
+}
+
+try {
+  setAdminSidebarCollapsed(window.localStorage.getItem(adminSidebarPreferenceKey) === 'true', false);
+} catch {
+  setAdminSidebarCollapsed(false, false);
+}
+adminSidebarCollapse?.addEventListener('click', () => {
+  setAdminSidebarCollapsed(adminShell.dataset.sidebarCollapsed !== 'true');
+});
 
 function setAdminMenuOpen(open) {
   if (!adminSidebar || !adminMenuToggle) return;
@@ -240,7 +267,7 @@ async function loadMembers(page = adminPages.members) {
       const actions = document.createElement('td');
       const button = text(actions, 'button', 'button button-outline', 'Manage');
       button.type = 'button';
-      button.addEventListener('click', () => loadMember(member.id));
+      button.addEventListener('click', () => loadMember(member.id, true));
       row.append(actions);
       body.append(row);
     });
@@ -251,7 +278,7 @@ async function loadMembers(page = adminPages.members) {
   }
 }
 
-async function loadMember(memberId) {
+async function loadMember(memberId, scrollToDetails = false) {
   statusElement.textContent = 'Loading member details…';
   try {
     const data = await adminRequest(`/api/admin/members/${encodeURIComponent(memberId)}`);
@@ -433,6 +460,7 @@ async function loadMember(memberId) {
       });
       detail.append(history);
     }
+    if (scrollToDetails) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     statusElement.textContent = error.message;
   }

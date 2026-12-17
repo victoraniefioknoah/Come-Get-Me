@@ -2,6 +2,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/user');
 const Profile = require('../models/profile');
+const { hasSubmittedIdentity, missingProfileAnswers } = require('../utils/profile_completion');
 
 function authenticationError(message) {
   const error = new Error(message);
@@ -84,16 +85,20 @@ async function requireAdminPage(req, res, next) {
   }
 }
 
-async function hasCompletedProfile(userId) {
-  const profile = await Profile.findOne({ userId }).select('onboardingComplete');
-  return Boolean(profile && profile.onboardingComplete === true);
+async function getProfileSetupRedirect(userId) {
+  const profile = await Profile.findOne({ userId });
+  if (!profile || profile.onboardingComplete !== true || missingProfileAnswers(profile).length
+    || !Array.isArray(profile.photoFileNames) || !profile.photoFileNames.length) {
+    return '/pages/edit_profile.html?setup=1&resume=1';
+  }
+  if (!hasSubmittedIdentity(profile)) return '/pages/edit_profile.html?focus=verification';
+  return '';
 }
 
 async function requireCompleteProfile(req, res, next) {
   try {
-    if (!await hasCompletedProfile(req.user.id)) {
-      return res.redirect('/pages/edit_profile.html');
-    }
+    const redirectUrl = await getProfileSetupRedirect(req.user.id);
+    if (redirectUrl) return res.redirect(redirectUrl);
     next();
   } catch (error) {
     next(error);
@@ -102,10 +107,11 @@ async function requireCompleteProfile(req, res, next) {
 
 async function requireCompleteProfileApi(req, res, next) {
   try {
-    if (!await hasCompletedProfile(req.user.id)) {
+    const redirectUrl = await getProfileSetupRedirect(req.user.id);
+    if (redirectUrl) {
       return res.status(403).json({
-        error: 'Please finish setting up your profile to continue.',
-        redirectUrl: '/pages/edit_profile.html',
+        error: 'Finish every profile question and submit identity verification to continue.',
+        redirectUrl,
       });
     }
     next();

@@ -6,6 +6,10 @@ const Profile = require('../models/profile');
 const PlatformSetting = require('../models/platform_setting');
 const { asyncHandler } = require('../utils/helpers');
 const { issueLoginCode, verifyAccountSecurityCode } = require('../services/account_security_service');
+const {
+  locationFields,
+  resolveProfileCoordinates,
+} = require('../services/geonames_location_service');
 
 const sessionCookie = {
   httpOnly: true,
@@ -60,7 +64,7 @@ const register = asyncHandler(async (req, res) => {
       throw error;
     }
     try {
-      await Profile.create({
+      const profileData = {
         userId: user._id,
         gender: req.body.gender,
         genderShown: req.body.genderShown !== false,
@@ -72,6 +76,16 @@ const register = asyncHandler(async (req, res) => {
         postalCode: typeof req.body.postalCode === 'string' ? req.body.postalCode.trim() : '',
         onboardingComplete: false,
         onboardingStep: 2,
+      };
+      let coordinates;
+      try {
+        coordinates = resolveProfileCoordinates(profileData);
+      } catch (error) {
+        console.error('Unable to resolve the registration location:', error.message);
+      }
+      await Profile.create({
+        ...profileData,
+        ...(coordinates ? locationFields(coordinates) : {}),
       });
     } catch (error) {
       try {

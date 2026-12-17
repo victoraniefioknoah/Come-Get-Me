@@ -9,7 +9,7 @@ const Profile = require('../models/profile');
 const Message = require('../models/message');
 const { findAuthorizedMatch, findReplyTarget, otherParticipantId } = require('../controllers/message_controller');
 const { createMessage, emitMessage, publicMessage } = require('../services/message_service');
-const { setIo } = require('../services/realtime_service');
+const { isUserOnline, setIo } = require('../services/realtime_service');
 
 const CALL_RING_TIMEOUT_MS = 35_000;
 
@@ -83,11 +83,15 @@ function createChatSocket(server) {
   io.on('connection', (socket) => {
     const userId = String(socket.data.userId);
     const userRoom = `user:${userId}`;
+    const wasOnline = isUserOnline(io, userId);
     socket.join(userRoom);
     if (socket.data.role === 'admin') {
       socket.join('admin');
     } else {
       socket.join('members');
+    }
+    if (!wasOnline && socket.data.role !== 'admin') {
+      io.to('members').emit('member-presence', { userId, online: true });
     }
     const sentAt = rateLimitBucket(messageAttemptsByUser, userId);
     const callAttempts = rateLimitBucket(callAttemptsByUser, userId);
@@ -443,6 +447,9 @@ function createChatSocket(server) {
           );
         }
         if (!isRoomOccupied(io, userRoom)) {
+          if (socket.data.role !== 'admin') {
+            io.to('members').emit('member-presence', { userId, online: false });
+          }
           await User.updateOne({ _id: userId }, { $set: { lastSeenAt: new Date() } });
           messageAttemptsByUser.delete(userId);
           callAttemptsByUser.delete(userId);

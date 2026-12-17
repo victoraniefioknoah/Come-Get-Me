@@ -12,12 +12,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=13">
 </head>
 <body class="dashboard-page">
   <header class="dashboard-header">
     <a class="brand" href="/"><span class="brand-mark">c<span>&</span>g</span><span>come <b>&</b> get me</span></a>
-    <nav aria-label="Account actions"><button type="button" class="logout-button" data-logout>Save and log out</button></nav>
+    <nav aria-label="Account actions"><button type="button" class="logout-button" data-logout>Log out</button></nav>
   </header>
   <main class="profile-editor">
     <nav class="profile-field-edit-nav" data-focused-edit-nav aria-label="Profile detail editing" hidden>
@@ -29,13 +29,12 @@
     <section class="profile-welcome" data-onboarding-welcome hidden>
       <span class="eyebrow">A new chapter</span>
       <h1>Your account is <em>ready.</em></h1>
-      <p>Share the details that matter for compatibility. Sensitive personal questions stay optional, and you can update your answers later.</p>
+      <p>Answer every profile question and submit your identity verification to unlock the dashboard. You can update your answers later.</p>
       <button class="button button-dark" type="button" data-onboarding-welcome-start>Let’s get to know you <span aria-hidden="true">↗</span></button>
     </section>
     <section class="profile-welcome" data-profile-complete hidden>
       <span class="eyebrow">You’re all set</span>
       <h1>Go meet <em>someone lovely.</em></h1>
-      <p class="onboarding-step-copy" data-completion-message>Your profile is saved. You can update your answers and photos whenever you like.</p>
       <button class="button button-dark" type="button" data-profile-complete-start>Meet people <span aria-hidden="true">↗</span></button>
     </section>
     <div class="onboarding-progress-block">
@@ -50,7 +49,7 @@
     <div class="dashboard-heading">
       <span class="eyebrow">A little about you</span>
       <h1 data-onboarding-title>Let them meet <em>the real you.</em></h1>
-      <p data-onboarding-description>Your answers save as you go. Core matchmaking choices are required; sensitive personal details stay optional.</p>
+      <p data-onboarding-description>Answer every profile question to continue. Your answers save as you go.</p>
     </div>
     <!-- Each step's visible title and guidance come from the shared header; legends label fieldsets for assistive technology. -->
     <!-- One picker is shared by the photo examples, editor, and ordering stages. -->
@@ -81,13 +80,13 @@
         <legend class="onboarding-question">Tell us a little more about you</legend>
         <label for="relationshipStatus">Marital status <span class="label-hint">Required</span></label>
         <select id="relationshipStatus" name="relationshipStatus" data-choice-pills required><option value="" selected disabled>Choose your marital status</option><option>Single</option><option>Married</option><option>Living together</option><option>Divorced</option><option>Widowed</option><option>Separated</option><option>Not looking</option></select>
-        <div class="range-heading"><label for="longestRelationshipYears">Longest relationship <span class="label-hint">Optional</span></label><output data-relationship-length-label>Choose</output></div>
+        <div class="range-heading">        <label for="longestRelationshipYears">Longest relationship <span class="label-hint">Required</span></label><output data-relationship-length-label>Choose</output></div>
         <input id="longestRelationshipYears" name="longestRelationshipYears" type="range" min="0" max="50" step="1" value="0" data-profile-range="longestRelationshipYears">
         <span class="choice-label">Eye color <span class="label-hint">Required</span></span>
         <select id="eyeColor" name="eyeColor" data-choice-pills="eye" required><option value="" selected disabled>Choose your eye color</option><option>Blue</option><option>Green</option><option>Brown</option><option>Hazel</option><option>Gray</option><option>Other</option></select>
         <span class="choice-label">Hair color <span class="label-hint">Required</span></span>
         <select id="hairColor" name="hairColor" data-choice-pills="hair" required><option value="" selected disabled>Choose your hair color</option><option>Black</option><option>Blonde</option><option>Brown</option><option>Red</option><option>Gray</option><option>Bald</option><option>Mixed color</option><option>Other</option></select>
-        <div class="range-heading"><label for="heightCm">Height <span class="label-hint">Optional</span></label><output data-height-label>Choose</output></div>
+        <div class="range-heading">        <label for="heightCm">Height <span class="label-hint">Required</span></label><output data-height-label>Choose</output></div>
         <input id="heightCm" name="heightCm" type="range" min="120" max="230" step="1" value="120" data-profile-range="heightCm">
         <label for="bodyType">Body type <span class="label-hint">Required</span></label>
         <select id="bodyType" name="bodyType" data-choice-pills required><option value="" selected disabled>Choose your body type</option><option>Thin</option><option>Athletic</option><option>Average</option><option>Curvy</option><option>Lean</option><option>Other</option></select>
@@ -95,7 +94,7 @@
 
       <fieldset class="onboarding-step" data-onboarding-step hidden>
         <legend class="onboarding-question">Your lifestyle</legend>
-        <span class="choice-label">Personality type <span class="label-hint">Optional · choose any</span></span>
+        <span class="choice-label">Personality type <span class="label-hint">Required · choose any</span></span>
         <div class="choice-grid">
           <label><input type="checkbox" name="personalityTypes" value="Adventurer">Adventurer</label>
           <label><input type="checkbox" name="personalityTypes" value="Animal lover">Animal lover</label>
@@ -108,28 +107,28 @@
           <label><input type="checkbox" name="personalityTypes" value="Romantic">Romantic</label>
           <label><input type="checkbox" name="personalityTypes" value="Ambitious">Ambitious</label>
         </div>
-        <label for="drinking">Alcohol consumption <span class="label-hint">Optional · private</span></label>
-        <select id="drinking" name="drinking" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Socially</option><option>Often</option></select>
-        <label for="smoking">Smoking <span class="label-hint">Optional · private</span></label>
-        <select id="smoking" name="smoking" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Sometimes</option><option>Often</option></select>
-        <label for="drugUse">Drug use <span class="label-hint">Optional</span></label>
-        <select id="drugUse" name="drugUse" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Socially</option><option>Often</option></select>
-        <label for="vehicleOwnership">Vehicle ownership</label>
-        <select id="vehicleOwnership" name="vehicleOwnership" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Yes</option></select>
-        <label for="exercise">Do you exercise?</label>
-        <select id="exercise" name="exercise" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Rarely</option><option>Sometimes</option><option>Often</option><option>Every day</option></select>
+        <label for="drinking">Alcohol consumption <span class="label-hint">Required · private</span></label>
+        <select id="drinking" name="drinking" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>No</option><option>Socially</option><option>Often</option></select>
+        <label for="smoking">Smoking <span class="label-hint">Required · private</span></label>
+        <select id="smoking" name="smoking" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>No</option><option>Sometimes</option><option>Often</option></select>
+        <label for="drugUse">Drug use <span class="label-hint">Required</span></label>
+        <select id="drugUse" name="drugUse" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>No</option><option>Socially</option><option>Often</option></select>
+        <label for="vehicleOwnership">Vehicle ownership <span class="label-hint">Required</span></label>
+        <select id="vehicleOwnership" name="vehicleOwnership" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>No</option><option>Yes</option></select>
+        <label for="exercise">Do you exercise? <span class="label-hint">Required</span></label>
+        <select id="exercise" name="exercise" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Rarely</option><option>Sometimes</option><option>Often</option><option>Every day</option></select>
       </fieldset>
 
       <fieldset class="onboarding-step" data-onboarding-step hidden>
         <legend class="onboarding-question">Family and home life</legend>
-        <label for="hasChildren">Do you have kids? <span class="label-hint">Optional · private</span></label>
-        <select id="hasChildren" name="hasChildren" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option value="false">No</option><option value="true">Yes</option><option value="allAdults">All my kids are over 18</option></select>
-        <label for="wantsChildren">Do you want kids? <span class="label-hint">Optional · private</span></label>
-        <select id="wantsChildren" name="wantsChildren" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Yes</option><option>No</option><option>Undecided</option></select>
-        <label for="pets">Do you have pets?</label>
-        <select id="pets" name="pets" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>No</option><option>Cat</option><option>Dog</option><option>Cat and dog</option><option>Birds</option><option>Other</option></select>
-        <label for="parentsMaritalStatus">Parents' marital status <span class="label-hint">Optional · private</span></label>
-        <select id="parentsMaritalStatus" name="parentsMaritalStatus" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Still married</option><option>Divorced</option><option>Separated</option><option>One parent has passed away</option><option>Both parents have passed away</option><option>Not together</option></select>
+        <label for="hasChildren">Do you have kids? <span class="label-hint">Required · private</span></label>
+        <select id="hasChildren" name="hasChildren" data-choice-pills><option value="" selected disabled>Choose an answer</option><option value="false">No</option><option value="true">Yes</option><option value="allAdults">All my kids are over 18</option></select>
+        <label for="wantsChildren">Do you want kids? <span class="label-hint">Required · private</span></label>
+        <select id="wantsChildren" name="wantsChildren" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Yes</option><option>No</option><option>Undecided</option></select>
+        <label for="pets">Do you have pets? <span class="label-hint">Required</span></label>
+        <select id="pets" name="pets" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>No</option><option>Cat</option><option>Dog</option><option>Cat and dog</option><option>Birds</option><option>Other</option></select>
+        <label for="parentsMaritalStatus">Parents' marital status <span class="label-hint">Required · private</span></label>
+        <select id="parentsMaritalStatus" name="parentsMaritalStatus" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Still married</option><option>Divorced</option><option>Separated</option><option>One parent has passed away</option><option>Both parents have passed away</option><option>Not together</option></select>
         <div class="range-heading"><label for="siblingCount">Number of siblings <span class="label-hint">Required</span></label><output data-sibling-label>Choose</output></div>
         <input id="siblingCount" name="siblingCount" type="range" min="0" max="20" step="1" value="0" data-profile-range="siblingCount">
         <label for="birthOrder">Select your birth order <span class="label-hint">Required</span></label>
@@ -160,41 +159,41 @@
 
       <fieldset class="onboarding-step" data-onboarding-step hidden>
         <legend class="onboarding-question">Your personality</legend>
-        <label for="headline">A short profile headline <span class="label-hint">Optional</span></label>
+        <label for="headline">A short profile headline <span class="label-hint">Required</span></label>
         <input id="headline" name="headline" maxlength="80" placeholder="A little sunshine and a lot of curiosity">
-        <label for="bio">Tell people about yourself <span class="label-hint">Optional</span></label>
+        <label for="bio">Tell people about yourself <span class="label-hint">Required</span></label>
         <textarea id="bio" name="bio" rows="3" placeholder="What would you like people to know about you?"></textarea>
-        <label for="talkAbout">What could you talk about for hours? <span class="label-hint">Optional</span></label>
+        <label for="talkAbout">What could you talk about for hours? <span class="label-hint">Required</span></label>
         <textarea id="talkAbout" name="talkAbout" rows="3" maxlength="500" placeholder="A topic you love, a hobby, or something you are curious about"></textarea>
-        <label for="personalityDescription">How would you describe your personality? <span class="label-hint">Optional</span></label>
+        <label for="personalityDescription">How would you describe your personality? <span class="label-hint">Required</span></label>
         <textarea id="personalityDescription" name="personalityDescription" rows="2" maxlength="300" placeholder="A few words that feel like you"></textarea>
-        <label for="socialPreference">Are you introverted or extroverted?</label>
-        <select id="socialPreference" name="socialPreference" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Introverted</option><option>In between</option><option>Extroverted</option></select>
-        <label for="romantic">Would you describe yourself as romantic?</label>
-        <select id="romantic" name="romantic" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Yes</option><option>Sometimes</option><option>Not especially</option></select>
-        <label for="goingOutPreference">Going out or staying in?</label>
-        <select id="goingOutPreference" name="goingOutPreference" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Mostly going out</option><option>A little of both</option><option>Mostly staying in</option></select>
-        <label for="whatMakesHappy">What makes you happy? <span class="label-hint">Optional</span></label>
+        <label for="socialPreference">Are you introverted or extroverted? <span class="label-hint">Required</span></label>
+        <select id="socialPreference" name="socialPreference" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Introverted</option><option>In between</option><option>Extroverted</option></select>
+        <label for="romantic">Would you describe yourself as romantic? <span class="label-hint">Required</span></label>
+        <select id="romantic" name="romantic" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Yes</option><option>Sometimes</option><option>Not especially</option></select>
+        <label for="goingOutPreference">Going out or staying in? <span class="label-hint">Required</span></label>
+        <select id="goingOutPreference" name="goingOutPreference" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Mostly going out</option><option>A little of both</option><option>Mostly staying in</option></select>
+        <label for="whatMakesHappy">What makes you happy? <span class="label-hint">Required</span></label>
         <textarea id="whatMakesHappy" name="whatMakesHappy" rows="2" maxlength="240" placeholder="The little things count"></textarea>
-        <label for="idealWeekend">What is your ideal weekend? <span class="label-hint">Optional</span></label>
+        <label for="idealWeekend">What is your ideal weekend? <span class="label-hint">Required</span></label>
         <textarea id="idealWeekend" name="idealWeekend" rows="2" maxlength="240" placeholder="A favorite way to spend your time"></textarea>
       </fieldset>
 
       <fieldset class="onboarding-step" data-onboarding-step hidden>
         <legend class="onboarding-question">Education and career</legend>
-        <label for="educationLevel">Highest education level</label>
-        <select id="educationLevel" name="educationLevel" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>High school</option><option>Trade or certificate</option><option>Some college</option><option>Some university</option><option>Associate's degree</option><option>Bachelor’s degree</option><option>Master's degree</option><option>Graduate degree</option><option>Other</option></select>
-        <label for="ethnicity">Ethnicity</label>
-        <select id="ethnicity" name="ethnicity" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>African American</option><option>Asian</option><option>Caucasian</option><option>Black</option><option>Indian</option><option>Indigenous / Aboriginal</option><option>Latin / Hispanic</option><option>Middle Eastern</option><option>Mixed</option><option>Other</option></select>
-        <label for="occupation">Occupation <span class="label-hint">Optional</span></label>
-        <input id="occupation" name="occupation" maxlength="100" placeholder="Your work, if you’d like to share">
-        <label for="industry">Industry <span class="label-hint">Optional</span></label>
+        <label for="educationLevel">Highest education level <span class="label-hint">Required</span></label>
+        <select id="educationLevel" name="educationLevel" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>High school</option><option>Trade or certificate</option><option>Some college</option><option>Some university</option><option>Associate's degree</option><option>Bachelor’s degree</option><option>Master's degree</option><option>Graduate degree</option><option>Other</option></select>
+        <label for="ethnicity">Ethnicity <span class="label-hint">Required</span></label>
+        <select id="ethnicity" name="ethnicity" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>African American</option><option>Asian</option><option>Caucasian</option><option>Black</option><option>Indian</option><option>Indigenous / Aboriginal</option><option>Latin / Hispanic</option><option>Middle Eastern</option><option>Mixed</option><option>Other</option></select>
+        <label for="occupation">Occupation <span class="label-hint">Required</span></label>
+        <input id="occupation" name="occupation" maxlength="100" placeholder="Your current occupation">
+        <label for="industry">Industry <span class="label-hint">Required</span></label>
         <input id="industry" name="industry" maxlength="100" placeholder="Your field">
-        <label for="incomeBracket">Income <span class="label-hint">Optional · visible to Premium members</span></label>
-        <select id="incomeBracket" name="incomeBracket" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Under $25,000</option><option>$25,001–$35,000</option><option>$35,001–$50,000</option><option>$50,001–$75,000</option><option>$75,001–$100,000</option><option>Over $100,000</option></select>
-        <label for="religion">Religion or belief <span class="label-hint">Optional · private</span></label>
-        <select id="religion" name="religion" data-choice-pills><option value="" selected disabled>Choose if you want to share</option><option>Non-religious</option><option>Anglican</option><option>Baptist</option><option>Catholic</option><option>Christian - other</option><option>Muslim</option><option>Jewish</option><option>Hindu</option><option>Buddhist</option><option>Sikh</option><option>Spiritual</option><option>Another belief</option></select>
-        <span class="choice-label">What languages do you speak? <span class="label-hint">Optional · choose all that apply</span></span>
+        <label for="incomeBracket">Income <span class="label-hint">Required · visible to Premium members</span></label>
+        <select id="incomeBracket" name="incomeBracket" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Under $25,000</option><option>$25,001–$35,000</option><option>$35,001–$50,000</option><option>$50,001–$75,000</option><option>$75,001–$100,000</option><option>Over $100,000</option></select>
+        <label for="religion">Religion or belief <span class="label-hint">Required · private</span></label>
+        <select id="religion" name="religion" data-choice-pills><option value="" selected disabled>Choose an answer</option><option>Non-religious</option><option>Anglican</option><option>Baptist</option><option>Catholic</option><option>Christian - other</option><option>Muslim</option><option>Jewish</option><option>Hindu</option><option>Buddhist</option><option>Sikh</option><option>Spiritual</option><option>Another belief</option></select>
+        <span class="choice-label">What languages do you speak? <span class="label-hint">Required · choose all that apply</span></span>
         <div class="choice-grid language-choice-grid" data-language-choices role="group" aria-label="Languages you speak">
           <label><input type="checkbox" name="languages" value="None" data-language-none>None</label>
           <label><input type="checkbox" name="languages" value="English">English</label>
@@ -238,7 +237,7 @@
         </div>
         <div class="range-heading"><label for="distanceKm">Maximum distance</label><output data-distance-label>Anywhere</output></div>
         <input id="distanceKm" name="distanceKm" type="range" min="25" max="500" step="25" value="500">
-        <span class="choice-label">What Matters Most to You in a Partner? <span class="label-hint">Optional · choose up to 5</span></span>
+        <span class="choice-label">What Matters Most to You in a Partner? <span class="label-hint">Required · choose up to 5</span></span>
         <div class="choice-grid" role="group" aria-label="What matters most to you in a partner">
           <label><input type="checkbox" name="partnerQualities" value="Kindness">Kindness</label>
           <label><input type="checkbox" name="partnerQualities" value="Honesty">Honesty</label>
@@ -254,10 +253,10 @@
         <label for="partnerQualitiesOther">Another quality <span class="label-hint">Optional · separate multiple with commas</span></label>
         <input id="partnerQualitiesOther" name="partnerQualitiesOther" maxlength="240" placeholder="Add another quality">
         <label for="preferredSmoking">Would you date someone who smokes?</label>
-        <select id="preferredSmoking" name="preferredSmoking" data-choice-pills><option value="">No preference</option><option>No</option><option>Yes</option><option>Only occasionally</option><option>Only date smokers</option></select>
+        <select id="preferredSmoking" name="preferredSmoking" data-choice-pills><option value="No preference">No preference</option><option>No</option><option>Yes</option><option>Only occasionally</option><option>Only date smokers</option></select>
         <label for="dateOthersWithChildren">Would you date someone with children?</label>
-        <select id="dateOthersWithChildren" name="dateOthersWithChildren" data-choice-pills><option value="">No preference</option><option>No</option><option>Yes</option><option>Only a single parent</option></select>
-        <span class="choice-label">Your relationship priorities <span class="label-hint">Optional · choose any</span></span>
+        <select id="dateOthersWithChildren" name="dateOthersWithChildren" data-choice-pills><option value="No preference">No preference</option><option>No</option><option>Yes</option><option>Only a single parent</option></select>
+        <span class="choice-label">Your relationship priorities <span class="label-hint">Required · choose any</span></span>
         <div class="choice-grid">
           <label><input type="checkbox" name="relationshipPriorities" value="Trust">Trust</label>
           <label><input type="checkbox" name="relationshipPriorities" value="Honesty">Honesty</label>

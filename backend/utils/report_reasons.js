@@ -1,3 +1,4 @@
+// Keeps report reason values and their member-facing labels consistent.
 const REPORT_REASON_VALUES = Object.freeze([
   'sexual_content',
   'sexual_harassment',

@@ -14,7 +14,10 @@ const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers')
 const { canAddProfilePhotos, getProfilePhotoLimit } = require('../utils/profile_photo_limits');
 const { publicProfilePhotoUrls } = require('../utils/profile_photo_urls');
 const { isPhoneVerificationConfigured } = require('../services/identity_verification_service');
-const { LocationLookupError, geocodeCityLocation } = require('../services/location_service');
+const {
+  locationFields,
+  resolveProfileCoordinates,
+} = require('../services/geonames_location_service');
 const { isReportReason } = require('../utils/report_reasons');
 const {
   PUBLIC_PROFILE_CONTACT_ERROR,
@@ -22,6 +25,10 @@ const {
 } = require('../utils/contact_detection');
 const { emitToAdmin, emitToMembers, emitToUser } = require('../services/realtime_service');
 const { emitBadgeCounts } = require('../services/badge_counts_service');
+const {
+  hasSubmittedIdentity,
+  missingProfileAnswers,
+} = require('../utils/profile_completion');
 
 const profileFields = [
   'birthDate', 'gender', 'genderShown', 'ethnicity', 'interestedIn', 'relationshipGoals', 'relationshipStatus',
@@ -95,7 +102,7 @@ const saveMyProfile = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Profile answers must be sent as an object.' });
   }
   const existing = await Profile.findOne({ userId: req.user.id })
-    .select('onboardingComplete relationshipGoals interestedIn interests relationshipStatus eyeColor hairColor bodyType siblingCount birthOrder emailNotifications emailMatchNotifications emailMessageNotifications emailActivityUpdates emailMarketing city region country distanceKm +locationLatitude +locationLongitude');
+    .select('onboardingComplete relationshipGoals interestedIn interests relationshipStatus eyeColor hairColor bodyType siblingCount birthOrder emailNotifications emailMatchNotifications emailMessageNotifications emailActivityUpdates emailMarketing city region country postalCode distanceKm +location +locationLatitude +locationLongitude +ipLocationLatitude +ipLocationLongitude +locationSource');
   const updates = {};
   for (const field of profileFields) {
     if (Object.prototype.hasOwnProperty.call(req.body, field)) updates[field] = req.body[field];
@@ -192,11 +199,21 @@ const saveMyProfile = asyncHandler(async (req, res) => {
     if (!isCoreProfileComplete(profileData)) {
       return res.status(400).json({ error: 'Add your birthday, gender, city, who you would like to meet, marital status, eye color, hair color, and body type before finishing.' });
     }
+    const missingAnswers = missingProfileAnswers(profileData);
+    if (missingAnswers.length) {
+      return res.status(400).json({
+        error: 'Answer every profile question before finishing.',
+        missingFields: missingAnswers,
+      });
+    }
     if ((!existing || existing.onboardingComplete !== true) && !hasRequiredMatchmakingAnswers(profileData)) {
       return res.status(400).json({ error: 'Add relationship goals, birth order, number of siblings, and at least three interests before finishing.' });
     }
     if (!Array.isArray(profileData.photoFileNames) || !profileData.photoFileNames.length) {
       return res.status(400).json({ error: 'Add at least one profile photo before finishing.' });
+    }
+    if (!hasSubmittedIdentity(profileData)) {
+      return res.status(400).json({ error: 'Submit your identity verification before finishing your profile.' });
     }
     const minAge = Number(profileData.partnerAgeMin);
     const maxAge = Number(profileData.partnerAgeMax);
@@ -211,59 +228,46 @@ const saveMyProfile = asyncHandler(async (req, res) => {
   } else if (!existing) {
     updates.onboardingComplete = false;
   }
-  const hasLocationUpdate = ['city', 'region', 'country']
+  const hasLocationUpdate = ['city', 'region', 'country', 'postalCode']
     .some((field) => Object.prototype.hasOwnProperty.call(req.body, field));
-  const hasDistanceUpdate = Object.prototype.hasOwnProperty.call(req.body, 'distanceKm');
   let locationEstimateAvailable;
   let clearLocationCoordinates = false;
-  if (hasLocationUpdate || hasDistanceUpdate) {
-    const savedDistance = Object.prototype.hasOwnProperty.call(updates, 'distanceKm')
-      ? Number(updates.distanceKm)
-      : existing && existing.distanceKm;
-    const distanceIsLimited = Number.isFinite(savedDistance) && savedDistance > 0 && savedDistance < 500;
-    if (!distanceIsLimited) {
-      locationEstimateAvailable = true;
-      clearLocationCoordinates = true;
-    } else {
-      const locationChanged = ['city', 'region', 'country'].some((field) => (
-        Object.prototype.hasOwnProperty.call(updates, field)
-        && String(updates[field] || '').trim() !== String(existing && existing[field] || '').trim()
-      ));
-      const hasSavedCoordinates = Number.isFinite(existing && existing.locationLatitude)
-        && Number.isFinite(existing && existing.locationLongitude);
-      if (locationChanged || !hasSavedCoordinates) {
-        const locationText = (field) => (
-          typeof updates[field] === 'string'
-            ? updates[field].trim()
-            : typeof (existing && existing[field]) === 'string'
-              ? existing[field].trim()
-              : ''
-        );
-        let coordinates = null;
-        try {
-          coordinates = await geocodeCityLocation(
-            locationText('city'),
-            locationText('region'),
-            locationText('country'),
-          );
-        } catch (error) {
-          if (!(error instanceof LocationLookupError)) throw error;
-        }
-        locationEstimateAvailable = Boolean(coordinates);
-        if (coordinates) {
-          updates.locationLatitude = coordinates.latitude;
-          updates.locationLongitude = coordinates.longitude;
-        } else {
-          clearLocationCoordinates = true;
-        }
-      } else {
-        locationEstimateAvailable = true;
-      }
+  const locationChanged = ['city', 'region', 'country', 'postalCode'].some((field) => (
+    Object.prototype.hasOwnProperty.call(updates, field)
+    && String(updates[field] || '').trim() !== String(existing && existing[field] || '').trim()
+  ));
+  const hasGeoJsonPoint = existing && existing.location
+    && Array.isArray(existing.location.coordinates)
+    && existing.location.coordinates.length === 2;
+  if (hasLocationUpdate && (locationChanged || !hasGeoJsonPoint)) {
+    const profileData = {
+      ...(existing ? existing.toObject() : {}),
+      ...updates,
+    };
+    if (locationChanged) {
+      delete profileData.ipLocationLatitude;
+      delete profileData.ipLocationLongitude;
+      delete profileData.locationLatitude;
+      delete profileData.locationLongitude;
     }
+    let coordinates;
+    try {
+      coordinates = resolveProfileCoordinates(profileData);
+    } catch (error) {
+      console.error('Unable to resolve the updated profile location:', error.message);
+    }
+    locationEstimateAvailable = Boolean(coordinates);
+    if (coordinates) Object.assign(updates, locationFields(coordinates));
+    else clearLocationCoordinates = true;
   }
   const update = { $set: { ...updates, userId: req.user.id } };
   if (clearLocationCoordinates) {
-    update.$unset = { locationLatitude: 1, locationLongitude: 1 };
+    update.$unset = {
+      location: 1,
+      locationLatitude: 1,
+      locationLongitude: 1,
+      locationSource: 1,
+    };
   }
   const profile = await Profile.findOneAndUpdate(
     { userId: req.user.id },

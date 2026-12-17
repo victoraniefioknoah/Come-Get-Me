@@ -1,3 +1,4 @@
+// Builds branded HTML and plain-text email content with safe site links.
 function getEmailFooter(siteOrigin, footerNote) {
   let origin;
   try {

@@ -4,6 +4,8 @@ const {
   discover,
   exploreProfiles,
   getDiscoverProfile,
+  getMeetMeTutorialStatus,
+  completeMeetMeTutorial,
   respondToProfile,
   undoLastResponse,
 } = require('../controllers/discover_controller');
@@ -12,6 +14,8 @@ const { requireAuth, requireCompleteProfileApi } = require('../middleware/auth_m
 const router = express.Router();
 
 router.use(requireAuth, requireCompleteProfileApi);
+router.get('/tutorial', getMeetMeTutorialStatus);
+router.post('/tutorial', completeMeetMeTutorial);
 router.get('/explore', exploreProfiles);
 router.get('/profiles/:targetUserId', getDiscoverProfile);
 router.post('/undo', undoLastResponse);

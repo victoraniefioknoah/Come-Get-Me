@@ -1412,7 +1412,15 @@
     const avatar = createAvatar(comment.author, 'feed-author-avatar');
     const author = document.createElement('strong');
     author.className = 'feed-comment-author';
-    author.textContent = comment.author.name;
+    const authorHasProfile = Boolean(comment.author && comment.author.id);
+    const authorName = document.createElement(authorHasProfile ? 'button' : 'span');
+    authorName.className = 'feed-comment-profile-name';
+    if (authorHasProfile) {
+      authorName.type = 'button';
+      configureCommentProfileButton(authorName, comment.author, comment.canEdit);
+    }
+    authorName.textContent = comment.author.name;
+    author.append(authorName);
     window.CGMVerifiedBadge?.appendMemberBadge(author, comment.author);
     const timestamp = document.createElement('time');
     timestamp.dateTime = comment.createdAt;
@@ -1424,7 +1432,7 @@
     content.textContent = comment.content;
     const editForm = createCommentEditForm(comment);
     if (isReply) {
-      header.append(avatar);
+      header.append(createCommentAvatarButton(avatar, comment));
       const bubble = document.createElement('div');
       bubble.className = 'feed-comment-bubble';
       const meta = document.createElement('div');
@@ -1440,7 +1448,7 @@
       bubble.append(content, editForm);
       card.append(header, bubble);
     } else {
-      header.append(avatar);
+      header.append(createCommentAvatarButton(avatar, comment));
       const bubble = document.createElement('div');
       bubble.className = 'feed-comment-bubble';
       const meta = document.createElement('div');
@@ -1466,6 +1474,23 @@
     if (isReply) {
       card.append(controls);
       return card;
+    }
+
+    function configureCommentProfileButton(button, author, canEdit) {
+      button.dataset.feedCommentProfile = '';
+      button.dataset.profileId = String(author.id);
+      button.dataset.ownProfile = String(Boolean(canEdit));
+      button.setAttribute('aria-label', `View ${author.name || 'member'}'s profile`);
+    }
+
+    function createCommentAvatarButton(avatar, comment) {
+      if (!comment.author || !comment.author.id) return avatar;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'feed-comment-profile-avatar';
+      configureCommentProfileButton(button, comment.author, comment.canEdit);
+      button.append(avatar);
+      return button;
     }
     const repliesButton = document.createElement('button');
     repliesButton.type = 'button';
@@ -1942,6 +1967,15 @@
 
   commentsList.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
+    const commentProfileButton = event.target.closest('[data-feed-comment-profile]');
+    if (commentProfileButton) {
+      if (commentProfileButton.dataset.ownProfile === 'true') {
+        window.openOwnProfile();
+      } else {
+        window.openPublicProfile(commentProfileButton.dataset.profileId);
+      }
+      return;
+    }
     const commentMenuToggle = event.target.closest('[data-comment-menu-toggle]');
     if (commentMenuToggle) {
       const menu = commentMenuToggle.closest('.feed-comment-menu');

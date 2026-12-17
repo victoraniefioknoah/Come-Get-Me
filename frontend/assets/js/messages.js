@@ -1268,24 +1268,30 @@ function applyReplyTargetDeleted(messageId) {
 async function updatePresence(match) {
   const label = document.querySelector('[data-presence-status]');
   if (!match || !label) return;
-  label.textContent = match.person.online
+  const isOnline = Boolean(match.person.online);
+  setPresenceLabel(label, isOnline
     ? 'Online now'
     : match.person.lastSeenAt
       ? `Last active ${formatMessageDate(match.person.lastSeenAt)}`
-      : 'Offline';
+      : 'Offline', isOnline);
   if (!socket || !socket.connected) return;
   socket.emit('get-presence', { matchId: match.id }, (result) => {
     if (match.id !== currentMatchId) return;
     if (!result || result.error) {
-      label.textContent = 'Status unavailable';
+      setPresenceLabel(label, 'Status unavailable');
     } else if (result.online) {
-      label.textContent = 'Online now';
+      setPresenceLabel(label, 'Online now', true);
     } else if (result.lastSeenAt) {
-      label.textContent = `Last active ${formatMessageDate(result.lastSeenAt)}`;
+      setPresenceLabel(label, `Last active ${formatMessageDate(result.lastSeenAt)}`);
     } else {
-      label.textContent = 'Offline';
+      setPresenceLabel(label, 'Offline');
     }
   });
+}
+
+function setPresenceLabel(label, text, online = false) {
+  label.textContent = text;
+  label.classList.toggle('chat-presence-online', online);
 }
 
 function formatMessageDate(value) {

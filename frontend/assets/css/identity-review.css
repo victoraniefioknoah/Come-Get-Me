@@ -1,8 +1,8 @@
 /* Styles the restricted identity-review console with the existing site design tokens. */
 .identity-review-page { min-height: 100vh; background: var(--page, #F3F5FA); }
-.identity-review-header { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 18px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line, #e5e2e8); }
+.identity-review-header { width: 100%; margin: 0; padding: 18px clamp(16px, 2.4vw, 32px); display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line, #e5e2e8); }
 .identity-review-header .eyebrow { margin: 0; }
-.identity-review-main { width: min(100% - 32px, 1180px); margin: 34px auto 70px; }
+.identity-review-main { width: 100%; margin: 24px 0 54px; padding: 0 clamp(16px, 2.4vw, 32px); }
 .identity-review-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
 .identity-review-heading h1 { margin: 8px 0; font: 500 clamp(30px, 5vw, 48px)/1.08 var(--serif, Georgia, serif); }
 .identity-review-heading h1 em { color: var(--rose-dark, #7560C9); }
@@ -38,12 +38,15 @@
 .identity-review-page button:disabled,.identity-review-page select:disabled { opacity: .58; cursor: wait; }
 @media (max-width: 720px) {
   .identity-review-heading { align-items: stretch; flex-direction: column; }
-  .identity-review-actions { display: grid; grid-template-columns: 1fr; }
-  .identity-review-actions .button { width: 100%; }
+  .identity-review-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .identity-review-actions .button { width: 100%; min-width: 0; white-space: normal; }
   .identity-review-decision { grid-template-columns: 1fr 1fr; }
   .identity-review-decision select { grid-column: 1 / -1; }
   .identity-review-decision button { width: 100%; }
   .identity-review-image img,.identity-review-image video { height: min(62vw, 300px); }
+}
+@media (max-width: 380px) {
+  .identity-review-actions { grid-template-columns: 1fr; }
 }
 html[data-theme="dark"] .identity-review-page,
 html[data-theme="dark"] .identity-review-card,

@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
-  <link rel="stylesheet" href="/assets/css/sections.css?v=86">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=14">
+  <link rel="stylesheet" href="/assets/css/sections.css?v=138">
   <link rel="stylesheet" href="/assets/css/photo_viewer.css?v=1">
   <link rel="stylesheet" href="/assets/css/six_digit_code.css">
 </head>
@@ -93,11 +93,15 @@
       <section class="meet-me-section" data-meet-me-section aria-label="Meet Me profiles">
         <div class="discover-stage" aria-label="People to meet">
           <div class="loading-state" data-discover-status role="status">Finding your people…</div>
-          <article class="person-card" data-person-card hidden>
+          <article class="person-card" data-person-card tabindex="0" aria-label="Profile card" hidden>
             <div class="person-photo-wrap">
               <img class="person-photo" data-person-photo alt="">
               <button class="person-photo-profile-open" type="button" data-person-profile-open aria-label="View full profile"></button>
               <span class="person-label">A little introduction</span>
+            </div>
+            <div class="person-swipe-indicators" aria-hidden="true">
+              <span class="person-swipe-indicator person-swipe-indicator--pass" data-swipe-indicator="pass">PASS</span>
+              <span class="person-swipe-indicator person-swipe-indicator--like" data-swipe-indicator="like">LIKE</span>
             </div>
             <div class="person-details">
               <div class="person-title">
@@ -126,9 +130,11 @@
               </div>
             </div>
           </article>
-          <aside class="match-notice" data-match-notice role="status" hidden>
+          <aside class="match-notice" data-match-notice role="status" aria-live="assertive" hidden>
+            <span class="match-notice-heart" aria-hidden="true">♡</span>
             <p data-match-message></p>
-            <a data-match-link href="/pages/app.html?section=chat">Message</a>
+            <a data-match-link href="/pages/app.html?section=chat">Start chatting</a>
+            <button type="button" class="match-notice-dismiss" data-match-dismiss aria-label="Dismiss match message">×</button>
           </aside>
         </div>
       </section>
@@ -307,106 +313,214 @@
         <aside class="explore-promo" aria-label="Explore tips">
           <span class="explore-promo-icon" aria-hidden="true">✦</span>
           <p>Want more messages?<small>Find new people and connections that feel right for you.</small></p>
-          <button class="explore-promo-button" type="button" data-refine-open>Refine search</button>
+          <a class="explore-promo-button" href="/pages/app.html?section=meet_me&amp;view=account">Upgrade Now</a>
         </aside>
-
-        <form class="explore-search-form" data-explore-search>
-          <label class="sr-only" for="explore-search-input">Search profiles by name or interests</label>
-          <input id="explore-search-input" type="search" name="q" maxlength="80" placeholder="Search names, interests, or any city">
-          <button class="explore-search-button" type="submit">Search</button>
-          <button class="explore-refine-button" type="button" data-refine-open>Refine</button>
-        </form>
 
         <p class="explore-status" data-explore-status role="status" aria-live="polite"></p>
 
-        <section class="explore-group" aria-labelledby="explore-search-heading">
+        <section class="explore-group explore-search-group" aria-labelledby="explore-search-heading">
+          <div class="explore-search-all-toolbar">
+            <div class="explore-search-all-header" data-search-all-header hidden>
+              <button type="button" class="explore-search-back" data-search-all-back>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                <span>Search</span>
+              </button>
+            </div>
+            <div class="explore-search-all-actions" data-search-all-actions hidden>
+              <button class="explore-search-all-refine" type="button" data-refine-open>Refine search</button>
+            </div>
+          </div>
           <div class="explore-group-heading">
             <div>
-              <h2 id="explore-search-heading">Search</h2>
+              <h2 id="explore-search-heading"><button class="explore-search-heading-button" type="button" data-search-all-open>Search</button></h2>
             </div>
-            <button class="explore-load-more" type="button" data-load-more="search" hidden>Load more</button>
+            <button class="explore-load-more" type="button" data-explore-next="search" aria-label="Show more Search profiles" hidden><span aria-hidden="true">›</span></button>
           </div>
           <p class="explore-group-status" data-section-status="search" role="status"></p>
           <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="search" data-page-scroll="explore-search"></div>
+          <button class="explore-grid-load-more" type="button" data-grid-load-more="search" hidden>Load more profiles</button>
+          <div class="explore-search-actions">
+            <button class="explore-refine-button" type="button" data-refine-open>Refine search</button>
+          </div>
         </section>
 
-        <section class="explore-group" aria-labelledby="explore-nearby-heading">
+        <section class="explore-group explore-nearby-group" aria-labelledby="explore-nearby-heading">
+          <div class="explore-nearby-all-header" data-nearby-all-header hidden>
+            <button class="explore-search-back" type="button" data-nearby-all-back>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+              <span>Nearby</span>
+            </button>
+            <button class="explore-nearby-distance-toggle" type="button" data-nearby-distance-unit aria-label="Show distances in kilometres" aria-pressed="false">mi</button>
+          </div>
           <div class="explore-group-heading">
             <div>
-              <h2 id="explore-nearby-heading">Nearby</h2>
+              <h2 id="explore-nearby-heading"><button class="explore-search-heading-button" type="button" data-nearby-all-open>Nearby</button></h2>
             </div>
-            <button class="explore-load-more" type="button" data-load-more="nearby" hidden>Load more</button>
+            <button class="explore-load-more" type="button" data-explore-next="nearby" aria-label="Show more Nearby profiles" hidden><span aria-hidden="true">›</span></button>
           </div>
           <p class="explore-group-status" data-section-status="nearby" role="status"></p>
           <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="nearby" data-page-scroll="explore-nearby"></div>
+          <button class="explore-grid-load-more" type="button" data-grid-load-more="nearby" hidden>Load more profiles</button>
         </section>
 
-        <section class="explore-group" aria-labelledby="explore-recommended-heading">
+        <section class="explore-group explore-recommended-group" aria-labelledby="explore-recommended-heading">
+          <header class="explore-recommended-all-header" data-recommended-all-header hidden>
+            <button type="button" class="explore-search-back" data-recommended-all-back aria-label="Back to Explore">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <h1>Recommended For You</h1>
+          </header>
           <div class="explore-group-heading">
             <div>
-              <h2 id="explore-recommended-heading">Recommended for you</h2>
+              <h2 id="explore-recommended-heading"><button class="explore-search-heading-button" type="button" data-recommended-all-open>Recommended for you</button></h2>
             </div>
-            <button class="explore-load-more" type="button" data-load-more="recommended" hidden>Load more</button>
+            <button class="explore-load-more" type="button" data-explore-next="recommended" aria-label="Show more Recommended profiles" hidden><span aria-hidden="true">›</span></button>
           </div>
           <p class="explore-group-status" data-section-status="recommended" role="status"></p>
           <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="recommended" data-page-scroll="explore-recommended"></div>
+          <button class="explore-grid-load-more" type="button" data-grid-load-more="recommended" hidden>Load more profiles</button>
         </section>
 
-        <section class="explore-group" aria-labelledby="explore-liked-heading">
+        <section class="explore-group explore-liked-group" aria-labelledby="explore-liked-heading">
+          <header class="explore-liked-all-header" data-liked-all-header hidden>
+            <button type="button" class="explore-search-back" data-liked-all-back aria-label="Back to Explore">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <h1>Who I’ve Liked</h1>
+          </header>
           <div class="explore-group-heading">
             <div>
-              <h2 id="explore-liked-heading">Who I’ve Liked</h2>
+              <h2 id="explore-liked-heading"><button class="explore-search-heading-button" type="button" data-liked-all-open>Who I’ve Liked</button></h2>
             </div>
-            <button class="explore-load-more" type="button" data-load-more="liked" hidden>Load more</button>
+            <button class="explore-load-more" type="button" data-explore-next="liked" aria-label="Show more profiles you’ve liked" hidden><span aria-hidden="true">›</span></button>
           </div>
           <p class="explore-group-status" data-section-status="liked" role="status"></p>
           <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="liked" data-page-scroll="explore-liked"></div>
+          <button class="explore-grid-load-more" type="button" data-grid-load-more="liked" hidden>Load more profiles</button>
         </section>
 
-        <section class="explore-group" aria-labelledby="explore-new-members-heading">
+        <section class="explore-group explore-new-members-group" aria-labelledby="explore-new-members-heading">
+          <header class="explore-new-members-all-header" data-new-members-all-header hidden>
+            <button type="button" class="explore-search-back" data-new-members-all-back aria-label="Back to Explore">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <h1>New Members</h1>
+          </header>
           <div class="explore-group-heading">
             <div>
-              <h2 id="explore-new-members-heading">New Members</h2>
+              <h2 id="explore-new-members-heading"><button class="explore-search-heading-button" type="button" data-new-members-all-open>New Members</button></h2>
             </div>
-            <button class="explore-load-more" type="button" data-load-more="new_members" hidden>Load more</button>
+            <button class="explore-load-more" type="button" data-explore-next="new_members" aria-label="Show more new members" hidden><span aria-hidden="true">›</span></button>
           </div>
           <p class="explore-group-status" data-section-status="new_members" role="status"></p>
           <div class="explore-profile-list explore-profile-list--horizontal" data-explore-results="new_members" data-page-scroll="explore-new-members"></div>
+          <button class="explore-grid-load-more" type="button" data-grid-load-more="new_members" hidden>Load more profiles</button>
         </section>
 
-        <dialog class="explore-dialog explore-refine-dialog" data-refine-dialog aria-labelledby="explore-refine-title">
-          <div class="explore-dialog-heading">
-            <div>
-              <span class="eyebrow">Make it yours</span>
-              <h2 id="explore-refine-title">Refine your search</h2>
-            </div>
-            <button class="explore-dialog-close" type="button" data-refine-close aria-label="Close filters">×</button>
-          </div>
+        <section class="explore-search-refine-screen" data-search-refine-screen aria-labelledby="explore-refine-title" hidden>
+          <header class="explore-search-refine-header">
+            <button type="button" class="explore-search-back" data-search-refine-back>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+              <span id="explore-refine-title">Refine Search</span>
+            </button>
+          </header>
           <form class="explore-filter-form" data-explore-filter-form>
-            <div class="explore-filter-row">
-              <label>Minimum age
-                <input type="number" name="minAge" min="18" max="100" value="18" required>
+            <div class="explore-filter-fields">
+              <label class="explore-filter-select-row">Gender
+                <select name="gender" data-search-filter>
+                  <option value="">Anything</option><option value="Women">Female</option><option value="Men">Male</option><option>Non-binary</option>
+                </select>
               </label>
-              <label>Maximum age
-                <input type="number" name="maxAge" min="18" max="100" value="100" required>
+              <section class="explore-age-filter" aria-labelledby="explore-age-label">
+                <div class="explore-age-heading">
+                  <span id="explore-age-label">Age</span>
+                  <output data-age-range-label>18–100</output>
+                </div>
+                <div class="explore-age-slider">
+                  <input type="range" name="minAge" min="18" max="100" value="18" aria-label="Minimum age" data-age-min>
+                  <input type="range" name="maxAge" min="18" max="100" value="100" aria-label="Maximum age" data-age-max>
+                </div>
+              </section>
+              <label class="explore-filter-select-row">Intent
+                <select name="intent" data-search-filter>
+                  <option value="">Anything</option><option>Serious relationship</option><option>Long-term relationship</option><option>Marriage</option><option>Friendship</option><option>Casual dating</option><option>Someone to talk to</option><option>Companionship</option><option>Still figuring it out</option>
+                </select>
               </label>
+              <label class="explore-filter-select-row">Ethnicity
+                <select name="ethnicity" data-search-filter>
+                  <option value="">All</option><option>African American</option><option>Asian</option><option>Caucasian</option><option>Black</option><option>Indian</option><option>Indigenous / Aboriginal</option><option>Latin / Hispanic</option><option>Middle Eastern</option><option>Mixed</option><option>Other</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Body type
+                <select name="bodyType" data-search-filter>
+                  <option value="">Anything</option><option>Thin</option><option>Athletic</option><option>Average</option><option>Curvy</option><option>Lean</option><option>Other</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Education
+                <select name="educationLevel" data-search-filter>
+                  <option value="">Anything</option><option>High school</option><option>Trade or certificate</option><option>Some college</option><option>Some university</option><option>Associate's degree</option><option>Bachelor’s degree</option><option>Master's degree</option><option>Graduate degree</option><option>Other</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Minimum height
+                <select name="minHeightCm" data-search-filter data-height-select="min">
+                  <option value="">Anything</option><option value="120">&lt;5' 0&quot; (152 cm)</option><option value="152">5' 0&quot; (152 cm)</option><option value="155">5' 1&quot; (155 cm)</option><option value="160">5' 3&quot; (160 cm)</option><option value="165">5' 5&quot; (165 cm)</option><option value="170">5' 7&quot; (170 cm)</option><option value="175">5' 9&quot; (175 cm)</option><option value="180">5' 11&quot; (180 cm)</option><option value="185">6' 1&quot; (185 cm)</option><option value="190">6' 3&quot; (190 cm)</option><option value="195">6' 5&quot; (195 cm)</option><option value="200">6' 7&quot; (200 cm)</option><option value="205">6' 9&quot; (205 cm)</option><option value="213">≥7' 0&quot; (213 cm)</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Maximum height
+                <select name="maxHeightCm" data-search-filter data-height-select="max">
+                  <option value="">Anything</option><option value="152">&lt;5' 0&quot; (152 cm)</option><option value="155">5' 1&quot; (155 cm)</option><option value="160">5' 3&quot; (160 cm)</option><option value="165">5' 5&quot; (165 cm)</option><option value="170">5' 7&quot; (170 cm)</option><option value="175">5' 9&quot; (175 cm)</option><option value="180">5' 11&quot; (180 cm)</option><option value="185">6' 1&quot; (185 cm)</option><option value="190">6' 3&quot; (190 cm)</option><option value="195">6' 5&quot; (195 cm)</option><option value="200">6' 7&quot; (200 cm)</option><option value="205">6' 9&quot; (205 cm)</option><option value="213">7' 0&quot; (213 cm)</option><option value="230">&gt;7' 0&quot; (213 cm)</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Has kids
+                <select name="hasChildren" data-search-filter><option value="">Anything</option><option value="true">Yes</option><option value="false">No</option><option value="allAdults">All kids are adults</option></select>
+              </label>
+              <label class="explore-filter-select-row">Religion
+                <select name="religion" data-search-filter>
+                  <option value="">Anything</option><option>Non-religious</option><option>Anglican</option><option>Baptist</option><option>Catholic</option><option>Christian - other</option><option>Muslim</option><option>Jewish</option><option>Hindu</option><option>Buddhist</option><option>Sikh</option><option>Spiritual</option><option>Another belief</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Does drugs
+                <select name="drugUse" data-search-filter><option value="">Anything</option><option>No</option><option>Socially</option><option>Often</option></select>
+              </label>
+              <label class="explore-filter-select-row">Smoking
+                <select name="smoking" data-search-filter><option value="">Anything</option><option>No</option><option>Sometimes</option><option>Often</option></select>
+              </label>
+              <label class="explore-filter-select-row">Marital status
+                <select name="relationshipStatus" data-search-filter><option value="">Anything</option><option>Single</option><option>Married</option><option>Living together</option><option>Divorced</option><option>Widowed</option><option>Separated</option><option>Not looking</option></select>
+              </label>
+              <label class="explore-filter-select-row">Income
+                <select name="incomeBracket" data-search-filter>
+                  <option value="">Anything</option><option>Under $25,000</option><option>$25,001–$35,000</option><option>$35,001–$50,000</option><option>$50,001–$75,000</option><option>$75,001–$100,000</option><option>Over $100,000</option>
+                </select>
+              </label>
+              <label class="explore-filter-select-row">Wants kids
+                <select name="wantsChildren" data-search-filter><option value="">Anything</option><option>Yes</option><option>No</option><option>Undecided</option></select>
+              </label>
+              <label class="explore-filter-select-row">Drinks
+                <select name="drinking" data-search-filter><option value="">Anything</option><option>No</option><option>Socially</option><option>Often</option></select>
+              </label>
+              <label class="explore-filter-select-row">Longest relationship
+                <select name="longestRelationship" data-search-filter><option value="">Anything</option><option value="1">At least 1 year</option><option value="3">At least 3 years</option><option value="5">At least 5 years</option><option value="10">At least 10 years</option></select>
+              </label>
+              <label class="explore-filter-select-row">Within
+                <select name="withinMiles" data-search-filter><option value="">Anywhere</option><option value="25">25 Miles</option><option value="50">50 Miles</option><option value="100">100 Miles</option><option value="250">250 Miles</option><option value="500">500 Miles</option></select>
+              </label>
+              <label class="explore-filter-select-row">Profiles
+                <select name="profiles" data-search-filter><option value="">All profiles</option><option value="verified">Verified profiles</option></select>
+              </label>
+              <label class="explore-filter-select-row">Sort
+                <select name="sort" data-search-filter><option value="lastOnline">Last online</option><option value="newest">Newest</option></select>
+              </label>
+              <label class="explore-filter-zip">Zip
+                <input type="text" name="zip" maxlength="12" inputmode="numeric" autocomplete="postal-code" placeholder="Your zip" data-search-filter>
+              </label>
+              <p class="explore-filter-error" data-filter-error role="alert"></p>
             </div>
-            <label>Gender
-              <input type="text" name="gender" maxlength="40" placeholder="Any gender (e.g. Woman, Man, Non-binary)">
-            </label>
-            <label>Interests
-              <input type="text" name="interests" maxlength="300" placeholder="For example: hiking, music">
-            </label>
-            <label>Location
-              <input type="text" name="location" maxlength="100" placeholder="Any city, state, or country">
-            </label>
-            <p class="explore-filter-error" data-filter-error role="alert"></p>
-            <div class="explore-dialog-actions">
-              <button class="explore-clear-filters" type="button" data-clear-filters>Clear filters</button>
-              <button class="explore-search-button" type="submit">Apply filters</button>
+            <div class="explore-search-filter-footer">
+              <button class="explore-search-all-refine" type="submit">Find my match</button>
             </div>
           </form>
-        </dialog>
+        </section>
 
       </section>
       <section class="interest-section" data-interest-section aria-labelledby="section-heading" hidden>
@@ -490,7 +604,7 @@
                         <button type="button" data-chat-delete><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"></path><path d="m10 11 4 5m0-5-4 5"></path></svg><span>Delete conversation</span></button>
                         <button type="button" data-report-user><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 21H2L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg><span>Report</span></button>
                         <button type="button" data-block-user><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m6 6 12 12"></path></svg><span>Block</span></button>
-                        <p class="chat-presence-notice">Your matches can see when you're online and when you were last active, so they know when you may be available.</p>
+                        <p class="chat-presence-notice">Your matches can see when you're online and when you were last active. People who see your profile in Search can also see when you're online.</p>
                       </div>
                     </div>
                   </div>
@@ -650,7 +764,6 @@
                 </div>
               </div>
               <span class="profile-verification" data-profile-home-verification hidden>Selfie-verified</span>
-              <button class="profile-home-preview-link" type="button" data-profile-home-preview>View profile</button>
             </header>
             <nav class="profile-quick-links" aria-label="Profile shortcuts">
               <a href="/pages/app.html?section=meet_me&amp;view=profile&amp;profileMode=edit">
@@ -1005,13 +1118,13 @@
   <script src="/assets/js/profile_views.js" defer></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/assets/js/realtime.js" defer></script>
-  <script src="/assets/js/discover.js?v=3" defer></script>
-  <script src="/assets/js/explore.js?v=5" defer></script>
+  <script src="/assets/js/discover.js?v=10" defer></script>
+  <script src="/assets/js/explore.js?v=31" defer></script>
   <script src="/assets/js/feed.js?v=19" defer></script>
   <script src="/assets/js/interest.js?v=11" defer></script>
   <script src="/assets/js/push_notifications.js?v=2" defer></script>
-  <script src="/assets/js/messages.js?v=12" defer></script>
-  <script src="/assets/js/profile_overview.js?v=24" defer></script>
+  <script src="/assets/js/messages.js?v=13" defer></script>
+  <script src="/assets/js/profile_overview.js?v=26" defer></script>
   <script src="/assets/js/six_digit_code.js" defer></script>
   <script src="/assets/js/location_data.js" defer></script>
   <script src="/vendor/libphonenumber-js/libphonenumber-max.js" defer></script>

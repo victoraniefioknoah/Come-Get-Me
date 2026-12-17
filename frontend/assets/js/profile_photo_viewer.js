@@ -1,3 +1,4 @@
+// Opens profile photos in a navigable, accessible full-screen dialog.
 (() => {
   const placeholderPhoto = '/assets/images/profile_placeholder.svg';
   const primaryNavigation = document.querySelector('.primary-navigation');

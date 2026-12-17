@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
-  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=14">
 </head>
 <body class="dashboard-page">
   <header class="dashboard-header">
@@ -22,7 +22,7 @@
     <div class="dashboard-heading discover-heading"><span class="eyebrow">A fresh face, a new possibility</span><h1>Someone worth <em>meeting.</em></h1><p>Take a look around. There’s no rush to feel a spark.</p></div>
     <section class="discover-stage" aria-label="People to discover">
       <div class="loading-state" data-discover-status role="status">Finding your people…</div>
-      <article class="person-card" data-person-card hidden>
+      <article class="person-card" data-person-card tabindex="0" aria-label="Profile card" hidden>
         <div class="person-photo-wrap"><img class="person-photo" data-person-photo alt=""><span class="person-label">A little introduction</span></div>
         <div class="person-details">
           <div class="person-title"><h2><span data-person-name></span><span class="person-age" data-person-age></span></h2><span class="person-location" data-person-city></span></div>
@@ -57,7 +57,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/assets/js/realtime.js" defer></script>
   <script src="/assets/js/profile_views.js" defer></script>
-  <script src="/assets/js/discover.js?v=3" defer></script>
+  <script src="/assets/js/discover.js?v=4" defer></script>
   <script src="/assets/js/global_footer.js" defer></script>
 </body>
 </html>

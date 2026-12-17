@@ -13,6 +13,13 @@ function getIo(req) {
   return sharedIo;
 }
 
+function isUserOnline(ioOrReq, userId) {
+  const io = ioOrReq && typeof ioOrReq.to === 'function' ? ioOrReq : getIo(ioOrReq);
+  const rooms = io && io.sockets && io.sockets.adapter && io.sockets.adapter.rooms;
+  const room = rooms && rooms.get(`user:${String(userId)}`);
+  return Boolean(room && room.size);
+}
+
 function emitToUser(ioOrReq, userId, event, payload = {}) {
   const io = ioOrReq && typeof ioOrReq.to === 'function' ? ioOrReq : getIo(ioOrReq);
   if (!io || !userId) return;
@@ -34,6 +41,7 @@ function emitToMembers(ioOrReq, event, payload = {}) {
 module.exports = {
   setIo,
   getIo,
+  isUserOnline,
   emitToUser,
   emitToAdmin,
   emitToMembers,

@@ -14,9 +14,10 @@ const {
 } = require('../services/matching_service');
 const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers');
 const { profilePhotoFields } = require('../utils/profile_photo_urls');
+const { profileQuestionnaireFilter } = require('../utils/profile_completion');
 const { getPremiumProfileFields } = require('../utils/premium_profile_fields');
 const { buildFirstContactAllowance } = require('../utils/first_contact_allowance');
-const { emitToUser } = require('../services/realtime_service');
+const { emitToUser, isUserOnline } = require('../services/realtime_service');
 const { emitBadgeCounts } = require('../services/badge_counts_service');
 const { notifyMatchCreated } = require('../services/activity_notification_service');
 const {
@@ -24,6 +25,39 @@ const {
   distanceBetweenCoordinatesKm,
   geocodeCityLocation,
 } = require('../services/location_service');
+
+const getMeetMeTutorialStatus = asyncHandler(async (req, res) => {
+  const profile = await Profile.findOne({ userId: req.user.id })
+    .select('meetMeTutorialCompleted')
+    .lean();
+  if (!profile) return res.status(404).json({ error: 'Complete your profile before opening Meet Me.' });
+  res.set('Cache-Control', 'no-store, private');
+  res.json({ completed: profile.meetMeTutorialCompleted === true });
+});
+
+const completeMeetMeTutorial = asyncHandler(async (req, res) => {
+  const result = await Profile.updateOne(
+    { userId: req.user.id },
+    { $set: { meetMeTutorialCompleted: true } },
+  );
+  if (result.matchedCount !== 1) {
+    return res.status(404).json({ error: 'Complete your profile before opening Meet Me.' });
+  }
+  res.set('Cache-Control', 'no-store, private');
+  res.json({ completed: true });
+});
+
+const isLocalTestProfilePreviewEnabled = process.env.NODE_ENV === 'development';
+
+function profileVerificationFilter() {
+  const completedQuestionnaire = profileQuestionnaireFilter();
+  return isLocalTestProfilePreviewEnabled
+    ? {
+      ...completedQuestionnaire,
+      $or: [{ faceVerifiedAt: { $ne: null } }, { localTestProfile: true }],
+    }
+    : { ...completedQuestionnaire, faceVerifiedAt: { $ne: null } };
+}
 
 const publicProfileFields = [
   'birthDate', 'gender', 'genderShown', 'ethnicity', 'interestedIn', 'relationshipGoals',
@@ -42,9 +76,13 @@ const publicProfileFields = [
 const exploreProfiles = asyncHandler(async (req, res) => {
   const parsedQuery = parseExploreQuery(req.query);
   if (parsedQuery.error) return res.status(400).json({ error: parsedQuery.error });
+  if (parsedQuery.mode === 'search' && parsedQuery.incomeBracket
+    && req.user.membershipPlan !== 'premium') {
+    return res.status(403).json({ error: 'Income filters are available to Premium members.' });
+  }
 
   const ownProfile = await Profile.findOne({ userId: req.user.id })
-    .select('birthDate gender interestedIn relationshipGoals city region country interests partnerQualities relationshipPriorities partnerAgeMin partnerAgeMax distanceKm +locationLatitude +locationLongitude');
+    .select('birthDate gender interestedIn relationshipGoals city region country postalCode interests partnerQualities relationshipPriorities partnerAgeMin partnerAgeMax distanceKm +locationLatitude +locationLongitude');
   if (!ownProfile) return res.status(409).json({ error: 'Complete your profile before exploring people.' });
 
   const [seenIds, blockedByIds, likedIds] = await Promise.all([
@@ -73,7 +111,7 @@ const exploreProfiles = asyncHandler(async (req, res) => {
       ? { $in: likedIds, $nin: blockedIds }
       : { $nin: [...blockedIds, ...seenIds] },
     discoverable: true,
-    faceVerifiedAt: { $ne: null },
+    ...profileVerificationFilter(),
     birthDate: {
       $gt: subtractUtcYears(new Date(), maxAge + 1),
       $lte: subtractUtcYears(new Date(), minAge),
@@ -86,6 +124,9 @@ const exploreProfiles = asyncHandler(async (req, res) => {
         { $gte: [{ $ifNull: ['$partnerAgeMax', 100] }, ownAge] },
       ],
     };
+  }
+  if (parsedQuery.mode === 'search') {
+    applySearchProfileFilters(profileFilter, parsedQuery);
   }
   if (parsedQuery.gender) {
     profileFilter.gender = buildGenderFilter(parsedQuery.gender);
@@ -118,6 +159,10 @@ const exploreProfiles = asyncHandler(async (req, res) => {
     { $unwind: '$user' },
     { $match: { 'user.isActive': true } },
   ];
+
+  if (parsedQuery.mode === 'search' && parsedQuery.sort === 'lastOnline') {
+    pipeline.push({ $sort: { 'user.lastSeenAt': -1, createdAt: -1, _id: 1 } });
+  }
 
   if (parsedQuery.search) {
     const searchPattern = new RegExp(escapeRegExp(parsedQuery.search), 'i');
@@ -274,17 +319,20 @@ const exploreProfiles = asyncHandler(async (req, res) => {
   }
 
   const offset = (parsedQuery.page - 1) * parsedQuery.limit;
-  const maximumDistance = Number.isFinite(ownProfile.distanceKm) ? ownProfile.distanceKm : 500;
-  const filterByDistance = parsedQuery.mode === 'recommended' && maximumDistance < 500;
-  pipeline.push(
-    {
+  const maximumDistance = parsedQuery.mode === 'search' && parsedQuery.withinMiles
+    ? parsedQuery.withinMiles * 1.609344
+    : Number.isFinite(ownProfile.distanceKm) ? ownProfile.distanceKm : 500;
+  const filterByDistance = (parsedQuery.mode === 'recommended' && maximumDistance < 500)
+    || (parsedQuery.mode === 'search' && parsedQuery.withinMiles > 0);
+  if (!(parsedQuery.mode === 'search' && parsedQuery.sort === 'lastOnline')) {
+    pipeline.push({
       $sort: parsedQuery.mode === 'recommended'
         ? { recommendationScore: -1, createdAt: -1, _id: 1 }
         : parsedQuery.mode === 'liked'
           ? { viewerLikedAt: -1, _id: 1 }
           : { createdAt: -1, _id: 1 },
-    },
-  );
+    });
+  }
 
   const projection = {
     $project: {
@@ -298,6 +346,7 @@ const exploreProfiles = asyncHandler(async (req, res) => {
       locationLatitude: 1,
       locationLongitude: 1,
       bio: 1,
+      relationshipGoals: 1,
       incomeBracket: 1,
       interests: 1,
       photoUrl: 1,
@@ -307,76 +356,105 @@ const exploreProfiles = asyncHandler(async (req, res) => {
     },
   };
   let results;
+  let nearbyOrigin = parsedQuery.mode === 'nearby' ? readCoordinates(ownProfile) : null;
   if (filterByDistance) {
-    let ownCoordinates = readCoordinates(ownProfile);
+    let ownCoordinates = nearbyOrigin || readCoordinates(ownProfile);
     if (!ownCoordinates) {
       try {
         ownCoordinates = await geocodeCityLocation(ownProfile.city, ownProfile.region, ownProfile.country);
       } catch (error) {
         if (!(error instanceof LocationLookupError)) throw error;
-        return res.status(503).json({
-          error: 'We could not estimate distance for your location. Please try again or choose Anywhere.',
-        });
       }
       if (!ownCoordinates) {
-        return res.status(503).json({
-          error: 'We could not estimate distance for your location. Update it or choose Anywhere.',
-        });
+        if (parsedQuery.mode !== 'nearby') {
+          return res.status(503).json({
+            error: 'We could not estimate distance for your location. Update it or choose Anywhere.',
+          });
+        }
+        if (ownProfile.city) {
+          const fallbackPipeline = [
+            ...pipeline,
+            { $match: { city: new RegExp(`^${escapeRegExp(ownProfile.city)}$`, 'i') } },
+          ];
+          results = await Profile.aggregate([
+            ...fallbackPipeline,
+            { $limit: offset + parsedQuery.limit + 1 },
+            projection,
+          ]);
+        } else {
+          results = [];
+        }
       }
-      await Profile.updateOne(
-        { _id: ownProfile._id },
-        { $set: { locationLatitude: ownCoordinates.latitude, locationLongitude: ownCoordinates.longitude } },
-      );
+      if (ownCoordinates) {
+        await Profile.updateOne(
+          { _id: ownProfile._id },
+          { $set: { locationLatitude: ownCoordinates.latitude, locationLongitude: ownCoordinates.longitude } },
+        );
+        if (parsedQuery.mode === 'nearby') nearbyOrigin = ownCoordinates;
+      }
     }
 
-    const candidateBatchSize = 40;
-    const nearbyProfiles = [];
-    let candidateOffset = 0;
-    while (nearbyProfiles.length <= offset + parsedQuery.limit) {
-      const candidates = await Profile.aggregate([
-        ...pipeline,
-        { $skip: candidateOffset },
-        { $limit: candidateBatchSize },
-        projection,
-      ]);
-      if (!candidates.length) break;
-      candidateOffset += candidates.length;
+    if (ownCoordinates) {
+      const candidateBatchSize = 40;
+      const nearbyProfiles = [];
+      let candidateOffset = 0;
+      while (nearbyProfiles.length <= offset + parsedQuery.limit) {
+        const candidates = await Profile.aggregate([
+          ...pipeline,
+          { $skip: candidateOffset },
+          { $limit: candidateBatchSize },
+          projection,
+        ]);
+        if (!candidates.length) break;
+        candidateOffset += candidates.length;
 
-      let distanceLookupUnavailable = false;
-      const resolved = await mapWithConcurrency(candidates, 8, async (profile) => {
-        let coordinates = readCoordinates(profile);
-        if (!coordinates) {
-          try {
-            coordinates = await geocodeCityLocation(profile.city, profile.region, profile.country);
-          } catch (error) {
-            if (error instanceof LocationLookupError) {
-              distanceLookupUnavailable = true;
+        let distanceLookupUnavailable = false;
+        const resolved = await mapWithConcurrency(candidates, 8, async (profile) => {
+          let coordinates = readCoordinates(profile);
+          if (!coordinates) {
+            try {
+              coordinates = await geocodeCityLocation(profile.city, profile.region, profile.country);
+            } catch (error) {
+              if (!(error instanceof LocationLookupError)) throw error;
+              if (parsedQuery.mode !== 'nearby') {
+                distanceLookupUnavailable = true;
+              }
               return { profile, coordinates: null };
             }
-            throw error;
+            if (coordinates) {
+              profile.locationLatitude = coordinates.latitude;
+              profile.locationLongitude = coordinates.longitude;
+              await Profile.updateOne(
+                { userId: profile.id },
+                { $set: { locationLatitude: coordinates.latitude, locationLongitude: coordinates.longitude } },
+              );
+            }
           }
-          if (coordinates) {
-            await Profile.updateOne(
-              { userId: profile.id },
-              { $set: { locationLatitude: coordinates.latitude, locationLongitude: coordinates.longitude } },
-            );
-          }
-        }
-        return { profile, coordinates };
-      });
-      if (distanceLookupUnavailable) {
-        return res.status(503).json({
-          error: 'We could not estimate nearby distances right now. Please try again or choose Anywhere.',
+          return { profile, coordinates };
         });
+        if (distanceLookupUnavailable) {
+          return res.status(503).json({
+            error: 'We could not estimate nearby distances right now. Please try again or choose Anywhere.',
+          });
+        }
+        const locatedProfiles = resolved
+          .filter(({ coordinates }) => coordinates
+            && distanceBetweenCoordinatesKm(ownCoordinates, coordinates) <= maximumDistance)
+          .map(({ profile }) => profile);
+        const sameCityWithoutCoordinates = parsedQuery.mode === 'nearby'
+          ? resolved
+            .filter(({ profile, coordinates }) => !coordinates
+              && String(profile.city || '').trim().toLowerCase()
+                === String(ownProfile.city || '').trim().toLowerCase())
+            .map(({ profile }) => profile)
+          : [];
+        nearbyProfiles.push(...locatedProfiles, ...sameCityWithoutCoordinates);
+        if (candidates.length < candidateBatchSize) break;
       }
-      nearbyProfiles.push(...resolved
-        .filter(({ coordinates }) => coordinates
-          && distanceBetweenCoordinatesKm(ownCoordinates, coordinates) <= maximumDistance)
-        .map(({ profile }) => profile));
-      if (candidates.length < candidateBatchSize) break;
+      results = nearbyProfiles;
     }
-    results = nearbyProfiles;
-  } else {
+  }
+  if (!filterByDistance || results === undefined) {
     results = await Profile.aggregate([
       ...pipeline,
       { $skip: offset },
@@ -386,18 +464,31 @@ const exploreProfiles = asyncHandler(async (req, res) => {
   }
   const pageResults = results.slice(filterByDistance ? offset : 0, (filterByDistance ? offset : 0) + parsedQuery.limit + 1);
   const hasMore = pageResults.length > parsedQuery.limit;
-  const profiles = pageResults.slice(0, parsedQuery.limit).map((profile) => ({
-    id: profile.id,
-    name: profile.name,
-    age: getAge(profile.birthDate),
-    city: profile.city,
-    bio: profile.bio,
-    ...getPremiumProfileFields(req.user, profile),
-    interests: profile.interests || [],
-    ...profilePhotoFields(profile.id, profile),
-    identityVerified: isIdentityAndPhotoVerified(profile),
-    selfieVerified: Boolean(profile.faceVerifiedAt),
-  }));
+  const profiles = pageResults.slice(0, parsedQuery.limit).map((profile) => {
+    const coordinates = parsedQuery.mode === 'nearby' ? readCoordinates(profile) : null;
+    const distanceMiles = nearbyOrigin && coordinates
+      ? Math.round(distanceBetweenCoordinatesKm(nearbyOrigin, coordinates) * 0.621371)
+      : null;
+    return {
+      id: profile.id,
+      name: profile.name,
+      age: getAge(profile.birthDate),
+      city: profile.city,
+      ...(parsedQuery.mode === 'search' || parsedQuery.mode === 'nearby'
+        ? { online: isUserOnline(req, profile.id) }
+        : {}),
+      ...(Number.isFinite(distanceMiles) ? { distanceMiles } : {}),
+      bio: profile.bio,
+      ...(parsedQuery.mode === 'search' ? {
+        relationshipGoals: profile.relationshipGoals || [],
+      } : {}),
+      ...getPremiumProfileFields(req.user, profile),
+      interests: profile.interests || [],
+      ...profilePhotoFields(profile.id, profile),
+      identityVerified: isIdentityAndPhotoVerified(profile),
+      selfieVerified: Boolean(profile.faceVerifiedAt),
+    };
+  });
 
   function readCoordinates(profile) {
     const rawLatitude = profile && profile.locationLatitude;
@@ -490,7 +581,7 @@ const getDiscoverProfile = asyncHandler(async (req, res) => {
     Profile.findOne({
       userId: targetId,
       discoverable: true,
-      faceVerifiedAt: { $ne: null },
+      ...profileVerificationFilter(),
       birthDate: { $lte: adultCutoff },
     }).select(publicProfileFields.join(' ')).lean(),
     User.findOne({
@@ -711,6 +802,58 @@ function parseExploreQuery(query) {
   if (location.error) return location;
   const interests = parseStringQuery(query.interests, 'Interests', 300);
   if (interests.error) return interests;
+  const searchFields = {};
+  const stringFields = [
+    ['intent', 'Intent', 40],
+    ['ethnicity', 'Ethnicity', 60],
+    ['bodyType', 'Body type', 40],
+    ['educationLevel', 'Education', 60],
+    ['religion', 'Religion', 60],
+    ['drugUse', 'Drug use', 40],
+    ['smoking', 'Smoking', 30],
+    ['relationshipStatus', 'Marital status', 40],
+    ['incomeBracket', 'Income', 40],
+    ['wantsChildren', 'Wants kids', 40],
+    ['drinking', 'Drinks', 30],
+    ['zip', 'ZIP code', 12],
+  ];
+  for (const [field, label, maximumLength] of stringFields) {
+    const parsed = parseStringQuery(query[field], label, maximumLength);
+    if (parsed.error) return parsed;
+    searchFields[field] = parsed.value;
+  }
+  if (searchFields.zip && !/^[a-zA-Z0-9][a-zA-Z0-9 -]{0,11}$/.test(searchFields.zip)) {
+    return { error: 'Enter a valid ZIP or postal code.' };
+  }
+
+  const minHeightCm = parseIntegerQuery(query.minHeightCm, 120, 120, 230);
+  if (minHeightCm.error) return minHeightCm;
+  const maxHeightCm = parseIntegerQuery(query.maxHeightCm, 230, 120, 230);
+  if (maxHeightCm.error) return maxHeightCm;
+  if (query.minHeightCm !== undefined && query.maxHeightCm !== undefined
+    && minHeightCm.value > maxHeightCm.value) {
+    return { error: 'Minimum height must not exceed maximum height.' };
+  }
+
+  const longestRelationship = parseIntegerQuery(query.longestRelationship, 0, 0, 10);
+  if (longestRelationship.error || ![0, 1, 3, 5, 10].includes(longestRelationship.value)) {
+    return longestRelationship.error ? longestRelationship : { error: 'Choose a supported relationship length.' };
+  }
+  const withinMiles = parseIntegerQuery(query.withinMiles, 0, 0, 500);
+  if (withinMiles.error || ![0, 25, 50, 100, 250, 500].includes(withinMiles.value)) {
+    return withinMiles.error ? withinMiles : { error: 'Choose a supported search distance.' };
+  }
+  const profiles = parseStringQuery(query.profiles, 'Profiles', 20);
+  if (profiles.error) return profiles;
+  if (!['', 'verified'].includes(profiles.value)) return { error: 'Choose a supported profile type.' };
+  const sort = parseStringQuery(query.sort, 'Sort', 20);
+  if (sort.error) return sort;
+  if (!['', 'lastOnline', 'newest'].includes(sort.value)) return { error: 'Choose a supported sort order.' };
+  const hasChildren = parseStringQuery(query.hasChildren, 'Has kids', 20);
+  if (hasChildren.error) return hasChildren;
+  if (!['', 'true', 'false', 'allAdults'].includes(hasChildren.value)) {
+    return { error: 'Choose a supported kids filter.' };
+  }
 
   const interestList = interests.value
     ? [...new Set(interests.value.split(',').map((interest) => interest.trim().toLowerCase()).filter(Boolean))]
@@ -729,7 +872,50 @@ function parseExploreQuery(query) {
     gender: gender.value,
     location: location.value,
     interests: interestList,
+    ...searchFields,
+    minHeightCm: query.minHeightCm === undefined ? 0 : minHeightCm.value,
+    maxHeightCm: query.maxHeightCm === undefined ? 0 : maxHeightCm.value,
+    hasChildren: hasChildren.value,
+    longestRelationship: longestRelationship.value,
+    withinMiles: withinMiles.value,
+    profiles: profiles.value,
+    sort: sort.value || 'newest',
   };
+}
+
+function applySearchProfileFilters(profileFilter, query) {
+  const exactFields = [
+    ['ethnicity', query.ethnicity],
+    ['bodyType', query.bodyType],
+    ['educationLevel', query.educationLevel],
+    ['religion', query.religion],
+    ['drugUse', query.drugUse],
+    ['smoking', query.smoking],
+    ['relationshipStatus', query.relationshipStatus],
+    ['incomeBracket', query.incomeBracket],
+    ['wantsChildren', query.wantsChildren],
+    ['drinking', query.drinking],
+  ];
+  exactFields.forEach(([field, value]) => {
+    if (value) profileFilter[field] = new RegExp(`^${escapeRegExp(value)}$`, 'i');
+  });
+  if (query.intent) {
+    profileFilter.relationshipGoals = new RegExp(`^${escapeRegExp(query.intent)}$`, 'i');
+  }
+  if (query.minHeightCm) profileFilter.heightCm = { ...(profileFilter.heightCm || {}), $gte: query.minHeightCm };
+  if (query.maxHeightCm) profileFilter.heightCm = { ...(profileFilter.heightCm || {}), $lte: query.maxHeightCm };
+  if (query.hasChildren === 'allAdults') {
+    profileFilter.hasChildren = true;
+    profileFilter.childrenAllAdults = true;
+  } else if (query.hasChildren) {
+    profileFilter.hasChildren = query.hasChildren === 'true';
+  }
+  if (query.longestRelationship) profileFilter.longestRelationshipYears = { $gte: query.longestRelationship };
+  if (query.zip) profileFilter.postalCode = new RegExp(`^${escapeRegExp(query.zip)}$`, 'i');
+  if (query.profiles === 'verified') {
+    profileFilter.faceVerifiedAt = { $ne: null };
+    profileFilter.identityVerificationStatus = 'approved';
+  }
 }
 
 function parseIntegerQuery(rawValue, fallback, minimum, maximum) {
@@ -794,6 +980,10 @@ module.exports = {
   discover,
   exploreProfiles,
   getDiscoverProfile,
+  getMeetMeTutorialStatus,
+  completeMeetMeTutorial,
+  applySearchProfileFilters,
+  parseExploreQuery,
   respondToProfile,
   undoLastResponse,
 };

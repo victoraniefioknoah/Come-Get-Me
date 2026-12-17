@@ -8,8 +8,11 @@
     "start": "node server.js",
     "dev": "node --watch server.dev.js",
     "test": "node --test",
+    "testaccounts:verify": "node backend/scripts/verify_local_test_accounts.js",
     "admin:bootstrap": "node backend/scripts/bootstrap_first_admin.js",
-    "locations:import": "node backend/scripts/import_placedb_locations.js"
+    "locations:import": "node backend/scripts/import_placedb_locations.js",
+    "geonames:import": "node backend/scripts/import_geonames_locations.js",
+    "geonames:prepare": "node backend/scripts/prepare_geonames_locations.js"
   },
   "engines": {
     "node": ">=20.19.0 <25"

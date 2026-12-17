@@ -5,6 +5,7 @@ const Profile = require('../models/profile');
 const User = require('../models/user');
 const { asyncHandler, isIdentityAndPhotoVerified } = require('../utils/helpers');
 const { profilePhotoFields } = require('../utils/profile_photo_urls');
+const { isUserOnline } = require('../services/realtime_service');
 
 function getMemberPresence(user, io) {
   return {
@@ -165,12 +166,6 @@ async function unreadMessagesForMatches(matchIds, recipientId) {
     },
     { $group: { _id: '$matchId', count: { $sum: 1 } } },
   ]);
-}
-
-function isUserOnline(io, userId) {
-  const rooms = io && io.sockets && io.sockets.adapter && io.sockets.adapter.rooms;
-  const room = rooms && rooms.get(`user:${String(userId)}`);
-  return Boolean(room && room.size);
 }
 
 module.exports = {

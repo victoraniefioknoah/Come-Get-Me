@@ -1,3 +1,4 @@
+/* Keeps multi-digit verification inputs aligned and easy to enter. */
 .six-digit-code {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

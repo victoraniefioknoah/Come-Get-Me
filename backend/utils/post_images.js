@@ -1,3 +1,4 @@
+// Normalizes post image selections and enforces the shared image limit.
 const MAX_POST_IMAGES = 5;
 
 function getPostImageFileNames(post) {

@@ -9,6 +9,17 @@ function stringList(maxItems, maxLength) {
   };
 }
 
+const geoPointSchema = new mongoose.Schema({
+  type: { type: String, enum: ['Point'], required: true },
+  coordinates: {
+    type: [{ type: Number }],
+    required: true,
+    validate: (values) => values.length === 2
+      && Number.isFinite(values[0]) && values[0] >= -180 && values[0] <= 180
+      && Number.isFinite(values[1]) && values[1] >= -90 && values[1] <= 90,
+  },
+}, { _id: false, id: false });
+
 const profileSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -42,6 +53,19 @@ const profileSchema = new mongoose.Schema({
   region: { type: String, trim: true, maxlength: 100, default: '' },
   locationLatitude: { type: Number, min: -90, max: 90, default: undefined, select: false },
   locationLongitude: { type: Number, min: -180, max: 180, default: undefined, select: false },
+  ipLocationLatitude: { type: Number, min: -90, max: 90, default: undefined, select: false },
+  ipLocationLongitude: { type: Number, min: -180, max: 180, default: undefined, select: false },
+  location: {
+    type: geoPointSchema,
+    default: undefined,
+    select: false,
+  },
+  locationSource: {
+    type: String,
+    enum: ['postal', 'city', 'region', 'ip', 'saved'],
+    default: undefined,
+    select: false,
+  },
   postalCode: { type: String, trim: true, maxlength: 20, default: '' },
   countryOfOrigin: { type: String, trim: true, maxlength: 100, default: '' },
   languages: stringList(12, 40),
@@ -99,6 +123,7 @@ const profileSchema = new mongoose.Schema({
     default: [],
     validate: (values) => values.length <= 6,
   },
+  localTestProfile: { type: Boolean, default: false },
   discoverable: { type: Boolean, default: true },
   emailNotifications: { type: Boolean, default: false },
   emailMatchNotifications: { type: Boolean, default: undefined },
@@ -124,6 +149,7 @@ const profileSchema = new mongoose.Schema({
   },
   onboardingStep: { type: Number, min: 2, max: 18 },
   onboardingComplete: { type: Boolean },
+  meetMeTutorialCompleted: { type: Boolean, default: false },
   faceVerifiedAt: { type: Date, default: null },
   identityVerificationConsentAt: { type: Date, default: null, select: false },
   identityVerificationStatus: {
@@ -147,5 +173,7 @@ const profileSchema = new mongoose.Schema({
   termsAcceptedAt: { type: Date },
   communityPledgeAcceptedAt: { type: Date },
 }, { timestamps: true });
+
+profileSchema.index({ location: '2dsphere' });
 
 module.exports = mongoose.model('Profile', profileSchema);

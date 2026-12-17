@@ -13,6 +13,10 @@ const {
   lookupIpLocation,
 } = require('../services/ip_location_service');
 
+const ipLocationCache = new Map();
+const ipLocationCacheTtlMs = 24 * 60 * 60 * 1000;
+const ipLocationCacheLimit = 1000;
+
 function countryCodeFromQuery(value) {
   return typeof value === 'string' && /^[A-Z]{2}$/i.test(value.trim())
     ? value.trim().toUpperCase()
@@ -24,7 +28,7 @@ const getCountries = asyncHandler(async (req, res) => {
 });
 
 function ipLookupTargetForRequest(req, environment = process.env.NODE_ENV) {
-  if (environment !== 'production') return '';
+  if (environment !== 'production') return null;
   return isPublicIp(req.ip) ? req.ip : null;
 }
 
@@ -32,12 +36,28 @@ const getIpLocation = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const clientIp = ipLookupTargetForRequest(req);
   if (clientIp === null) {
-    return res.status(503).json({
-      error: 'We could not suggest a location right now.',
-    });
+    return res.json({ status: 'ip_unavailable' });
+  }
+  const cached = ipLocationCache.get(clientIp);
+  if (cached && cached.expiresAt > Date.now()) return res.json(cached.location);
+  if (cached) {
+    clearTimeout(cached.timeout);
+    ipLocationCache.delete(clientIp);
   }
   try {
-    res.json(await lookupIpLocation(clientIp));
+    const location = await lookupIpLocation(clientIp);
+    const cacheEntry = { location, expiresAt: Date.now() + ipLocationCacheTtlMs, timeout: null };
+    cacheEntry.timeout = setTimeout(() => {
+      if (ipLocationCache.get(clientIp) === cacheEntry) ipLocationCache.delete(clientIp);
+    }, ipLocationCacheTtlMs);
+    if (typeof cacheEntry.timeout.unref === 'function') cacheEntry.timeout.unref();
+    ipLocationCache.set(clientIp, cacheEntry);
+    while (ipLocationCache.size > ipLocationCacheLimit) {
+      const oldestIp = ipLocationCache.keys().next().value;
+      clearTimeout(ipLocationCache.get(oldestIp).timeout);
+      ipLocationCache.delete(oldestIp);
+    }
+    return res.json(location);
   } catch (error) {
     if (!(error instanceof IpLocationLookupError)) throw error;
     const rateLimited = error.statusCode === 429;

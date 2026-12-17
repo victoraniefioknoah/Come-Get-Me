@@ -1,3 +1,4 @@
+// Defines membership photo limits and checks whether additions are allowed.
 const FREE_PROFILE_PHOTO_LIMIT = 3;
 const PREMIUM_PROFILE_PHOTO_LIMIT = 6;
 

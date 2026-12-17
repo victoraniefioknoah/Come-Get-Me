@@ -7,6 +7,7 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth_routes');
 const profileRoutes = require('./routes/profile_routes');
 const discoverRoutes = require('./routes/discover_routes');
+const nearbyRoutes = require('./routes/nearby_routes');
 const matchRoutes = require('./routes/match_routes');
 const messageRoutes = require('./routes/message_routes');
 const feedRoutes = require('./routes/feed_routes');
@@ -120,7 +121,7 @@ app.get('/api/website-copy', async (req, res, next) => {
     next(error);
   }
 });
-app.use(['/api/discover', '/api/interests'], async (req, res, next) => {
+app.use(['/api/discover', '/api/interests', '/api/nearby'], async (req, res, next) => {
   try {
     const settings = await PlatformSetting.findOne({ key: 'default' }).select('discoveryEnabled').lean();
     if (settings && settings.discoveryEnabled === false) {
@@ -156,6 +157,7 @@ app.use('/api/messages', async (req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/discover', discoverRoutes);
+app.use('/api/nearby', nearbyRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/feed', feedRoutes);
